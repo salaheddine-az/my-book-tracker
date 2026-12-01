@@ -718,6 +718,11 @@ body[data-tab=review] .vbars s{background:linear-gradient(var(--gold),var(--y))!
 .modal.det>button.x.close{color:#fff;background:rgba(7,8,11,.42);border-color:rgba(255,255,255,.18)}
 html[data-theme=light] .modal.det>button.x.close{color:#1F1A15;background:rgba(255,252,246,.72);border-color:rgba(70,45,20,.14)}
 @media(max-width:719px){.modal>button.x.close{top:18px}}
+/* v25: sheets follow your finger; a perfectly centred plus */
+.overlay>.modal,.overlay>.modal.det,.overlay>.modal.sm{animation-fill-mode:backwards!important}
+.overlay>.modal.dragging{transition:none!important}
+#addBtn::before{content:"";width:18px;height:18px;font-size:0;
+ background:linear-gradient(currentColor,currentColor) center/18px 2.6px no-repeat,linear-gradient(currentColor,currentColor) center/2.6px 18px no-repeat;border-radius:2px}
 html:not(.cloud) div:has(> span.wn):has(#w-nick){display:none}
 html:not(.cloud) .rxnote{display:none!important}
 </style>
@@ -1719,8 +1724,8 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
     const top=m.getBoundingClientRect().top;if(m.scrollTop>2&&e.touches[0].clientY-top>56)return;st={m,y:e.touches[0].clientY,dy:0,t:Date.now()}},{passive:true});
   ov.addEventListener("touchmove",e=>{if(!st)return;const dy=e.touches[0].clientY-st.y;if(dy<=0&&!st.dy){if(dy<-4)st=null;return}
     if(st.m.scrollTop>2&&!st.dy){st=null;return}
-    st.dy=Math.max(0,dy);st.m.style.transition="none";st.m.style.transform=`translateY(${st.dy}px)`;ov.style.setProperty("--dim",String(Math.max(.25,1-st.dy/500)));if(e.cancelable)e.preventDefault()},{passive:false});
-  ov.addEventListener("touchend",()=>{if(!st)return;const {m,dy,t}=st;st=null;const fast=dy>60&&Date.now()-t<260;m.style.transition="";
+    st.dy=Math.max(0,dy);st.m.style.transition="none";st.m.classList.add("dragging");st.m.style.transform=`translateY(${st.dy}px)`;ov.style.setProperty("--dim",String(Math.max(.25,1-st.dy/500)));if(e.cancelable)e.preventDefault()},{passive:false});
+  ov.addEventListener("touchend",()=>{if(!st)return;const {m,dy,t}=st;st=null;const fast=dy>60&&Date.now()-t<260;m.classList.remove("dragging");m.style.transition="";
     if(dy>130||fast){m.style.transform="translateY(100%)";buzz(6);setTimeout(()=>{ov.style.removeProperty("--dim");dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))},180)}
     else{m.style.transform="";ov.style.removeProperty("--dim")}});
 })();
