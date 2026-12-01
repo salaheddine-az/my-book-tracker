@@ -1,5 +1,5 @@
 /* Offline support: the app shell is stored at install; covers and book details are kept as they are viewed. */
-const V = "bt-v9";
+const V = "bt-v10";
 const SHELL = ["./", "index.html", "pwa-runtime.js", "manifest.json", "catalog.json", "fonts/fonts.css",
   "favicon.svg", "favicon-32.png", "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png", "logo.svg", "zxing.min.js", "fb.js", "firebase-config.js"];
 self.addEventListener("install", e => {
