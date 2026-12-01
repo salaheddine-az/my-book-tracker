@@ -3,7 +3,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Books">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>My Book Tracker</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#07080B">
@@ -723,6 +723,21 @@ html[data-theme=light] .modal.det>button.x.close{color:#1F1A15;background:rgba(2
 .overlay>.modal.dragging{transition:none!important}
 #addBtn::before{content:"";width:18px;height:18px;font-size:0;
  background:linear-gradient(currentColor,currentColor) center/18px 2.6px no-repeat,linear-gradient(currentColor,currentColor) center/2.6px 18px no-repeat;border-radius:2px}
+/* ===== v26: no scrollbars on sliding rows; content under the iPhone status bar ===== */
+.fchips,.st-next,.st-track,.seg,.toprow,.chips,.heroes,.serrow,.catrow,.shelf,.shelfrow,.srow,nav{scrollbar-width:none}
+.fchips::-webkit-scrollbar,.st-next::-webkit-scrollbar,.st-track::-webkit-scrollbar,.seg::-webkit-scrollbar,.toprow::-webkit-scrollbar,.chips::-webkit-scrollbar,.heroes::-webkit-scrollbar,.serrow::-webkit-scrollbar,.catrow::-webkit-scrollbar,.shelf::-webkit-scrollbar,.shelfrow::-webkit-scrollbar,.srow::-webkit-scrollbar,nav::-webkit-scrollbar{display:none;height:0}
+@media(max-width:719px){*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}}
+.bar-top{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+/* v27: + button is a real icon, frosted like its neighbour */
+#addBtn::before{content:none!important;display:none!important}
+#addBtn{font-size:14px}
+#addBtn svg{display:block;flex:none}
+@media(max-width:719px){
+ #addBtn,#themeBtn{width:44px;height:44px;min-height:44px;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center;
+  background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.2)!important;color:#fff!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+ html[data-theme=light] #addBtn,html[data-theme=light] #themeBtn{background:rgba(255,252,246,.72)!important;border-color:rgba(70,45,20,.14)!important;color:#1F1A15!important}
+ #addBtn .al{display:none}}
+@media(min-width:720px){#addBtn{display:inline-flex;align-items:center;gap:8px}}
 html:not(.cloud) div:has(> span.wn):has(#w-nick){display:none}
 html:not(.cloud) .rxnote{display:none!important}
 </style>
@@ -1974,5 +1989,30 @@ Object.assign(AR,{"This week":"هذا الأسبوع","days":"أيام","Can't d
 {const p1=post;post=function(){p1();if(S.tab!=="review")return;const w=document.querySelector("#main .wrap-hero");if(!w||w.querySelector(".wh-bg"))return;const c=document.querySelector("#main .toprow .cover");if(!c)return;const d=document.createElement("div");d.className="wh-bg";d.setAttribute("aria-hidden","true");d.appendChild(c.cloneNode(true));w.prepend(d)}}
 /* v23: the sign-in suggestion lives under the stage on the new Home */
 {const vd=V.dashboard;V.dashboard=(...a)=>{const h=vd(...a),n=preview()?"":nudgeHTML();return n?h.replace('<div class="dash">','<div class="dash">'+n):h}}
+/* ---------- v26: ambient status bar ---------- */
+const BARC={};
+const hexRgb=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||"");if(!m)return [90,90,100];const n=parseInt(m[1],16);return [n>>16&255,n>>8&255,n&255]};
+const rgbHex=c=>"#"+c.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("");
+async function coverColor(b){const k=b.id+"|"+(b.cover||"")+"|"+(b.coverData?b.coverData.length:"")+"|"+(hasSp(b)?b.sp:"");if(BARC[k])return BARC[k];
+  const own=coverSrc(b);let src=own;if(!src&&hasSp(b))src=`covers/c${String(Math.floor(b.sp/100)).padStart(3,"0")}.webp`;
+  if(!src)return BARC[k]=hexRgb(gcol(b.genre));
+  const im=await loadImg(src);if(!im)return null;let x0=0,y0=0,w=im.naturalWidth||im.width,h=im.naturalHeight||im.height;
+  if(!own){const p=b.sp%100;w/=10;h/=10;x0=(p%10)*w;y0=Math.floor(p/10)*h}
+  try{const c=document.createElement("canvas");c.width=c.height=8;const x=c.getContext("2d");x.drawImage(im,x0,y0,w,h*.45,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let r=0,g=0,bb=0;
+    for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];bb+=d[i+2]}const n=d.length/4;let o=[r/n,g/n,bb/n];const m=(o[0]+o[1]+o[2])/3;o=o.map(v=>m+(v-m)*1.6);return BARC[k]=o}catch(e){return null}}
+function barMix(c,light){return light?rgbHex(c.map((v,i)=>Math.min(255,v*1.2)*.55+[244,238,227][i]*.45)):rgbHex(c.map((v,i)=>v*.62+[7,8,11][i]*.38))}
+let barT=null;
+function updateBar(){clearTimeout(barT);barT=setTimeout(async()=>{const m=document.querySelector('meta[name=theme-color]');if(!m)return;const light=THEME==="light";let col=light?"#F4EEE3":"#07080B";
+  if(!$("ov").hidden)col=light?"#B5AD9F":"#040507";
+  else if(S.tab==="dashboard"&&scrollY<60){const bg=document.querySelector(".stage-bg:not(.none)"),reading=books().filter(b=>status(b)==="Reading"),b=reading[+(bg&&bg.dataset.i||0)]||reading[0];
+    if(b){const c=await coverColor(b);if(c)col=barMix(c,light)}}
+  else if(scrollY>8)col=light?"#F1EADE":"#0A0B0E";
+  if(m.content!==col)m.content=col},60)}
+{const p2=post;post=function(){p2();updateBar()}}
+addEventListener("scroll",()=>{const s=scrollY>60;if(s!==updateBar._s){updateBar._s=s;updateBar()}},{passive:true});
+addEventListener("scroll",e=>{if(e.target.classList&&e.target.classList.contains("st-track"))updateBar()},true);
+new MutationObserver(updateBar).observe($("ov"),{attributes:true,attributeFilter:["hidden"]});
+/* v27: draw the add button's plus as an icon */
+{const p3=post;post=function(){p3();const a=$("addBtn");if(a&&!a.querySelector("svg")){a.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="al">'+esc(L("Add book"))+'</span>';a.setAttribute("aria-label",L("Add book"))}}}
 }
 </script>
