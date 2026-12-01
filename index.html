@@ -709,6 +709,15 @@ body[data-tab=review] .vbars s{background:linear-gradient(var(--gold),var(--y))!
 .morelist a.on{box-shadow:inset 0 0 0 2px var(--y)}
 .morelist button{border-radius:999px!important;background:var(--glass)!important;border:1px solid var(--glassB)!important;text-align:center!important;display:flex!important;justify-content:center;align-items:center;gap:8px;min-height:48px}
 .dash .banner.nudge{margin:0;border-radius:22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 16px}.dash .banner.nudge p{flex:1 1 220px;margin:0}
+/* v24: a real close button, always on top */
+.modal>button.x.close{all:unset;box-sizing:border-box;position:absolute;z-index:30;top:14px;inset-inline-end:14px;inset-inline-start:auto;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;
+ color:var(--ink);background:rgba(127,127,127,.2);border:1px solid var(--glassB);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:transform .15s,background-color .2s}
+.modal>button.x.close:hover{background:rgba(127,127,127,.32)}
+.modal>button.x.close:active{transform:scale(.9)}
+.modal>button.x.close:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.modal.det>button.x.close{color:#fff;background:rgba(7,8,11,.42);border-color:rgba(255,255,255,.18)}
+html[data-theme=light] .modal.det>button.x.close{color:#1F1A15;background:rgba(255,252,246,.72);border-color:rgba(70,45,20,.14)}
+@media(max-width:719px){.modal>button.x.close{top:18px}}
 html:not(.cloud) div:has(> span.wn):has(#w-nick){display:none}
 html:not(.cloud) .rxnote{display:none!important}
 </style>
@@ -1305,7 +1314,7 @@ function openBook(id,cat){CV=null;const b=books().find(x=>x.id===id);D=null;MS=n
 function openDetails(id){M=null;MS=null;QK=null;FN=null;CV=null;D=id;openOv();drawDetails()}
 function drawDetails(){const b=books().find(x=>x.id===D);if(!b){closeModal();return}if(!CAT)loadCat().then(()=>{const ci=D===b.id?catOf(b):null,el=$("aboutslot");if(ci!=null&&el){el.outerHTML=`<div style="margin-top:14px">${aboutHTML(ci,"about-"+ci)}</div>`}}).catch(()=>{});openOv();const st=status(b),fin=finishes(b),ss=sessions().filter(s=>s.book===b.id).sort((a,c)=>a.date<c.date?1:-1);
   const mins=ss.reduce((a,s)=>a+(+s.min||0),0),ser=b.series?seriesGroups(books()).find(g=>g.name===b.series.trim()):null;
-  $("ov").innerHTML=`<div class="modal det" role="dialog" aria-label="${esc(T(b))}"><button class="x close" data-act="close" aria-label="Close">×</button>
+  $("ov").innerHTML=`<div class="modal det" role="dialog" aria-label="${esc(T(b))}"><button class="x close" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div class="dethead"><div class="det-bg" aria-hidden="true">${cover(b)}</div><div class="detcov">${cover(b)}<button class="cvchg" data-cover="${esc(b.id)}">Change cover</button></div><div><h2 dir="auto">${esc(T(b))}</h2>${sub2(b)}<div class="muted" dir="auto">${esc(b.author)}${b.year?" · "+b.year:""}</div>
    <div style="margin:8px 0;display:flex;gap:6px;flex-wrap:wrap">${chip(st)}${fin.length>1?`<span class="chip s-Toread">Read ${fin.length} times</span>`:""}${b.series?`<span class="chip" style="background:var(--pn2)" dir="auto">${esc(b.series)}${b.seriesNo?" #"+b.seriesNo:""}</span>`:""}</div>
    ${stars(b.rating)}${hide("spice")?"":" "+spice(b.spice)}
@@ -1412,7 +1421,7 @@ function drawCatView(){const c=CAT&&CAT[CV];if(!c){closeModal();return}const lib
   const sim=CAT.filter(x=>x.i!==c.i&&x.g===c.g&&!aus.has(x.i)&&norm(x.au)!==ak&&(!arOnly||x.ar)).slice(0,60).sort((a,b)=>((b.sp>=0)-(a.sp>=0))||(a.i-b.i)).slice(0,12);
   const row=L=>`<div class="serrow catrow">${L.map(x=>`<button class="cvbtn ser" data-catview="${x.i}" title="${esc(x.en||x.ar)}">${cover(catBook(x))}<span class="small" dir="auto">${esc(x.en||x.ar)}</span></button>`).join("")}</div>`;
   const q=encodeURIComponent(((c.en||c.ar)+" "+(c.au||"")).trim());
-  $("ov").innerHTML=`<div class="modal det" role="dialog" aria-label="${esc(c.en||c.ar)}"><button class="x close" data-act="close" aria-label="Close">×</button>
+  $("ov").innerHTML=`<div class="modal det" role="dialog" aria-label="${esc(c.en||c.ar)}"><button class="x close" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div class="dethead"><div class="det-bg" aria-hidden="true">${cover(catBook(c))}</div><div class="detcov">${cover(catBook(c))}</div><div><h2 dir="auto">${esc(c.en||c.ar)}</h2>${c.en&&c.ar?`<div class="ar muted" dir="rtl" style="font-size:17px">${esc(c.ar)}</div>`:""}<div class="muted" dir="auto">${esc(c.au)}${c.y?" · "+c.y:""}</div>
    <div style="margin:10px 0;display:flex;gap:6px;flex-wrap:wrap"><span class="chip" style="background:var(--pn2)">${esc(c.g)}</span>${c.p?`<span class="chip" style="background:var(--pn2)">${c.p} pages</span>`:""}${lib?'<span class="chip s-Completed">In your library</span>':""}</div>
    ${c.r?`<div>${stars(Math.round(c.r))} <span class="muted small">${c.r.toFixed(1)} · Open Library rating</span></div>`:""}
@@ -1424,7 +1433,7 @@ let CP=null;
 function openCoverPicker(id){const b=books().find(x=>x.id===id);if(!b)return;const back=D?"det":QK?"qa":null;M=null;MS=null;QK=null;D=null;CP={id,back,sp:hasSp(b)?b.sp:-1,cover:b.cover||"",coverData:b.coverData||"",q:b.title||b.titleAr||""};openOv();drawCoverPicker();loadCat().then(()=>{if(CP)cpSearch(CP.q)}).catch(()=>{})}
 function cpBook(){const b=books().find(x=>x.id===CP.id)||{};return {...b,sp:CP.sp,cover:CP.cover,coverData:CP.coverData}}
 function drawCoverPicker(){const b=cpBook(),canUp=S.mode!=="live"||!!assets;
-  $("ov").innerHTML=`<div class="modal sm" role="dialog" aria-label="Change cover"><button class="x close" data-act="close" aria-label="Close">×</button><h2>Change cover</h2><p class="muted" dir="auto" style="margin-top:-6px">${esc(T(b))}</p>
+  $("ov").innerHTML=`<div class="modal sm" role="dialog" aria-label="Change cover"><button class="x close" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>Change cover</h2><p class="muted" dir="auto" style="margin-top:-6px">${esc(T(b))}</p>
   <div class="cp-top"><div class="cp-prev">${cover(b)}</div><div class="cp-acts">
    <label class="btnlike filebtn${canUp?"":" off"}">${canUp?"":'<span aria-hidden="true">⊘ </span>'}Upload a photo<input type="file" id="cp-file" accept="image/*"${canUp?"":" disabled"}></label>
    <button type="button" data-act="cpgen">Use a designed cover</button>
@@ -1439,7 +1448,7 @@ async function cpDone(save){const st=CP,back=st.back;closeModal();
   if(back==="det")openDetails(st.id);else if(back==="qa")openQuickAct(st.id)}
 function openQuickAct(id){M=null;MS=null;D=null;FN=null;QK=id;openOv();drawQA()}
 function drawQA(){const b=books().find(x=>x.id===QK);if(!b){closeModal();return}const st=status(b);
-  $("ov").innerHTML=`<div class="modal sm sheet"><button class="x close" data-act="close" aria-label="Close">×</button><div class="qhead"><div class="qcov">${cover(b)}</div><div><div style="font-weight:700;font-size:17px" dir="auto">${esc(T(b))}</div><div class="muted small" dir="auto">${esc(b.author)}</div><div style="margin-top:6px">${chip(st)}</div></div></div>
+  $("ov").innerHTML=`<div class="modal sm sheet"><button class="x close" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="qhead"><div class="qcov">${cover(b)}</div><div><div style="font-weight:700;font-size:17px" dir="auto">${esc(T(b))}</div><div class="muted small" dir="auto">${esc(b.author)}</div><div style="margin-top:6px">${chip(st)}</div></div></div>
   ${st==="Reading"||st==="To read"?`<div class="qa-row"><label class="small">${unitW(b)}<input class="q" type="number" min="0" step="any" value="${+b.cur||0}" data-cur="${esc(b.id)}"></label><span class="muted small">of ${+b.total||"?"} ${b.unit}</span></div>${pbar(b)}`:""}
   <div class="qa-btns">${st!=="Completed"&&!b.dnf?`<button class="go" data-start="${esc(b.id)}">${TM&&TM.book===b.id?"⏱ Timing…":"▶ Start timer"}</button>`:""}${st==="Reading"?`<button data-finish="${esc(b.id)}">✓ Finished!</button>`:""}</div>
   <div style="margin-top:12px"><span class="small muted">Rating</span>${picker(b.id,+b.rating||0,"data-qrate")}</div>
@@ -1450,7 +1459,7 @@ const IC={dashboard:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0
 const icon=k=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const BTABS=[["dashboard","Home"],["library","Library"],["discover","Discover"],["habits","Habits"]];
 function drawBnav(){const inMore=!BTABS.some(t=>t[0]===S.tab);$("bnav").innerHTML=BTABS.map(t=>`<a href="#${t[0]}" class="${S.tab===t[0]?"on":""}"${S.tab===t[0]?' aria-current="page"':""}>${icon(t[0])}<span>${t[1]}</span></a>`).join("")+`<button type="button" data-act="more" class="${inMore?"on":""}" aria-haspopup="dialog">${icon("more")}<span>More</span></button>`}
-function openMore(){M=null;MS=null;D=null;QK=null;openOv();$("ov").innerHTML=`<div class="modal sm sheet"><button class="x close" data-act="close" aria-label="Close">×</button><h2>More</h2><div class="morelist">${TABS.filter(t=>!BTABS.some(b=>b[0]===t[0])).map(t=>`<a href="#${t[0]}" data-close="1" class="${S.tab===t[0]?"on":""}">${t[1]}</a>`).join("")}<button type="button" data-act="lang" lang="${LANG==="ar"?"en":"ar"}" dir="${LANG==="ar"?"ltr":"rtl"}">${LANG==="ar"?"English":"عربي"}</button><button type="button" data-act="theme" class="thm">${THEME==="light"?MOON:SUN}<span>${THEME==="light"?"Dark mode":"Light mode"}</span></button></div></div>`}
+function openMore(){M=null;MS=null;D=null;QK=null;openOv();$("ov").innerHTML=`<div class="modal sm sheet"><button class="x close" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>More</h2><div class="morelist">${TABS.filter(t=>!BTABS.some(b=>b[0]===t[0])).map(t=>`<a href="#${t[0]}" data-close="1" class="${S.tab===t[0]?"on":""}">${t[1]}</a>`).join("")}<button type="button" data-act="lang" lang="${LANG==="ar"?"en":"ar"}" dir="${LANG==="ar"?"ltr":"rtl"}">${LANG==="ar"?"English":"عربي"}</button><button type="button" data-act="theme" class="thm">${THEME==="light"?MOON:SUN}<span>${THEME==="light"?"Dark mode":"Light mode"}</span></button></div></div>`}
 
 /* ---------- welcome ---------- */
 let WL=false;
