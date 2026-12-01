@@ -7,6 +7,7 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
+<script src="firebase-config.js"></script>
 <script src="pwa-runtime.js"></script>
 <link href="fonts/fonts.css" rel="stylesheet">
 <style>
@@ -477,8 +478,18 @@ button,.qchip,#bnav a,[data-open],.hero,.card{-webkit-tap-highlight-color:transp
 @media(prefers-reduced-motion:no-preference){#splash div{animation:spl .7s cubic-bezier(.2,.9,.3,1.2) both}}
 @keyframes spl{from{opacity:0;transform:scale(.86)}}
 html[data-theme=light] #splash{background:#F6F3EE}html[data-theme=light] #splash div{color:#1B1A17}
-div:has(> span.wn):has(#w-nick){display:none}
-.rxnote{display:none!important}
+/* v17: accounts */
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;border-radius:14px;background:#fff;color:#1f1f1f;font-weight:700;border:1px solid #dadce0}
+.gbtn:disabled{opacity:.6}
+.elink{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.elink input{flex:1 1 200px}
+.elsent{margin:10px 0 0;padding:12px;border-radius:12px;background:var(--pn2)}
+.acct{display:flex;align-items:center;gap:12px;margin-bottom:10px}.acct img,.acav{width:44px;height:44px;border-radius:50%;flex:none;object-fit:cover}
+.acav{display:grid;place-items:center;background:var(--v);color:#0D1015;font-weight:800;font-size:20px}
+.syncdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);margin-inline-end:8px;box-shadow:0 0 0 4px rgba(94,211,179,.18)}
+.invrow{display:flex;gap:8px;flex-wrap:wrap}.invrow input{flex:1 1 220px;font-size:13px}
+.banner.nudge{margin-bottom:16px}
+html:not(.cloud) div:has(> span.wn):has(#w-nick){display:none}
+html:not(.cloud) .rxnote{display:none!important}
 </style>
 
 <div class="bar-top">
@@ -511,7 +522,7 @@ const AR={"My Book Tracker":"متتبّع كتبي","+ Add book":"+ إضافة �
 "Practice mode: open this page signed in to claude.ai to save your library. Changes here are kept only until you close the page.":"وضع التجربة: افتح هذه الصفحة وأنت مسجّل الدخول في claude.ai لحفظ مكتبتك. التغييرات هنا تبقى فقط حتى تغلق الصفحة.",
 "Practice mode: sign in to claude.ai to save your library. Changes here are kept only until you close the page.":"وضع التجربة: سجّل الدخول في claude.ai لحفظ مكتبتك. التغييرات هنا تبقى فقط حتى تغلق الصفحة.",
 "Couldn't reach your saved library, so this is a practice copy. Changes won't be kept after you close the page.":"تعذّر الوصول إلى مكتبتك المحفوظة، لذا هذه نسخة تجريبية. لن تُحفظ التغييرات بعد إغلاق الصفحة.",
-"These are example books":"هذه كتب تجريبية","so you can see how everything works. Change anything and they’re kept for you to play with, or start with an empty library. Your library is private to this phone.":"لترى كيف يعمل كل شيء. غيّر أي شيء وستبقى لك لتجرّبها، أو ابدأ بمكتبة فارغة. مكتبتك خاصة بحسابك.",
+"These are example books":"هذه كتب تجريبية","so you can see how everything works. Change anything and they’re kept for you to play with, or start with an empty library. Your library is private to you.":"لترى كيف يعمل كل شيء. غيّر أي شيء وستبقى لك لتجرّبها، أو ابدأ بمكتبة فارغة. مكتبتك خاصة بحسابك.",
 "Keep examples":"احتفظ بالأمثلة","Start empty":"ابدأ فارغًا","Year":"السنة","Goal (books)":"الهدف (كتب)","Previous year":"السنة السابقة","Next year":"السنة التالية","Currently reading":"أقرأ حاليًا","Page":"الصفحة","Hour":"الساعة","▶ Read":"▶ اقرأ","⏱ Timing":"⏱ جارٍ التوقيت","⏱ Timing…":"⏱ جارٍ التوقيت…",
 "Nothing in progress. Pick your next read below, or start any book from its details.":"لا شيء قيد القراءة. اختر قراءتك التالية بالأسفل، أو ابدأ أي كتاب من تفاصيله.",
 "What should I read next?":"ماذا أقرأ بعد ذلك؟","Genre":"النوع","Length":"الطول","Any":"أي","Short (under 250 pages)":"قصير (أقل من 250 صفحة)","Medium":"متوسط","Long (over 450)":"طويل (أكثر من 450)","Include wishlist":"تضمين قائمة الرغبات","Pick a book for me":"اختر لي كتابًا","Chooses at random from your to-read books.":"يختار عشوائيًا من كتبك غير المقروءة.","▶ Start reading":"▶ ابدأ القراءة","Pick again":"اختر غيره","Try again":"حاول مجددًا","Nothing on your to-read list matches. Try fewer filters.":"لا شيء في قائمتك يطابق. جرّب عوامل تصفية أقل.",
@@ -561,7 +572,7 @@ const ARX=[
  [/^No finished books in (\d{4}) yet\. Your review fills in as you finish books\.$/,m=>`لا كتب منتهية في ${m[1]} بعد. يمتلئ الحصاد كلما أنهيت كتبًا.`],
  [/^\((\d+) books\)$/,m=>`(${m[1]} كتب)`],[/^\((\d+) pages\)$/,m=>`(${m[1]} صفحة)`],
  [/^Added to your wishlist: (.+)$/,m=>`أُضيف إلى قائمة الرغبات: ${m[1]}`],[/^Saved (\d+) minutes of reading\.$/,m=>`حُفظت ${m[1]} دقيقة من القراءة.`],
- [/^(\d+) books, (\d+) reading sessions and (\d+) reading days are saved privately on this phone\.$/,m=>`${m[1]} كتابًا و${m[2]} جلسة قراءة و${m[3]} يوم قراءة محفوظة بشكل خاص في حسابك.`],
+ [/^(\d+) books, (\d+) reading sessions and (\d+) reading days are saved privately\.$/,m=>`${m[1]} كتابًا و${m[2]} جلسة قراءة و${m[3]} يوم قراءة محفوظة بشكل خاص في حسابك.`],
  [/^Restored (\d+) books, (\d+) sessions and (\d+) reading days\.$/,m=>`استُعيد ${m[1]} كتابًا و${m[2]} جلسة و${m[3]} يوم قراءة.`],
  [/^(Owned|Borrowed|Wishlist|Waiting for publication) · (\d+)$/,m=>`${AR[m[1]]} · ${m[2]}`],
  [/^([\d.]+) (p|h)$/,m=>`${m[1]} ${m[2]==="p"?"ص":"س"}`],[/^of ([\d,]+) pages read$/,m=>`من ${m[1]} صفحة مقروءة`],[/^(\d+) d$/,m=>`${m[1]} يوم`],[/^(\d+)h (\d+)m$/,m=>`${m[1]} س ${m[2]} د`],[/^(\d+)h$/,m=>`${m[1]} س`],
@@ -585,7 +596,7 @@ new MutationObserver(ms=>{if(LANG!=="ar")return;for(const m of ms)m.addedNodes.f
 
 const TODAY=new Date(),TODAYS=iso(TODAY);
 const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
-const TABS=[["dashboard","Dashboard"],["discover","Discover"],["library","Library"],["habits","Reading Habits"],["calendar","Calendar"],["quotes","Quotes"],["review","Year in Review"],["settings","Settings"]];
+const TABS=[["dashboard","Dashboard"],["discover","Discover"],["library","Library"],["habits","Reading Habits"],["calendar","Calendar"],["quotes","Quotes"],["circle","Circle"],["review","Year in Review"],["settings","Settings"]];
 const PAL=["#F5B544","#5ED3B3","#A78BFA","#F2709A","#6CB6F0","#F59E5B","#8FD46B","#E58AD0","#4FC3D1","#C9A46B","#93A2FF","#F07B6B"];
 const DEF_GENRES=["Romance","Fantasy","Romantasy","Mystery/Thriller","Sci-fi","Historical","Literary fiction","Horror","Non-fiction","Memoir","Classics","Young adult","Poetry","Religion","History","Self-help","Children","Other"];
 const MOODS=["Cozy","Excited","Calm","Inspired","Thoughtful","Heartbroken","Unsettled","Anxious"];
@@ -930,7 +941,7 @@ V.settings=()=>{const s=sets();return `<div class="grid"><section class="pn y"><
   <section class="pn v"><h3>Optional fields</h3><p class="small" style="margin-top:0">Turn off what you don’t track. Hidden fields disappear from forms, lists and stats; nothing is deleted.</p><div class="setlist">${[["spice","Spice rating"],["mood","Mood"],["cost","Cost and spending"]].map(f=>`<label class="setrow"><span>${f[1]}</span><input type="checkbox" class="switch" role="switch" data-show="${f[0]}"${hide(f[0])?"":" checked"}></label>`).join("")}</div></section>
   <section class="pn"><h3>App icon</h3><div style="display:flex;gap:16px;align-items:center"><img src="icon-192.png" alt="" width="76" height="76" style="border-radius:20px;flex:none"><p class="small" style="margin:0">Use this icon for a home-screen shortcut or if you turn the tracker into an Android app.</p></div><div class="mact"><button data-dlicon="icon-512.png">App icon (PNG)</button><button data-dlicon="maskable-512.png">Android adaptive icon</button><button data-dlicon="logo.svg">Logo (SVG)</button></div></section>
   <section class="pn g"><h3>Genres</h3><label>One genre per line. Order sets the chart colours.<textarea id="genList" rows="8">${esc(genres().join("\n"))}</textarea></label><div class="mact"><button class="go" data-act="saveGenres">Save genres</button><button data-act="resetGenres">Reset to defaults</button></div></section>
-  <section class="pn"><h3>Your data</h3><p class="small">${S.mode==="live"?(preview()?"You're looking at example books. Nothing is saved yet.":`${S.books.length} books, ${S.sessions.length} reading sessions and ${Object.keys(S.habits).length} reading days are saved privately on this phone.`):"Practice mode: changes stay only until you close this page."}</p>
+  <section class="pn"><h3>Your data</h3><p class="small">${S.mode==="live"?(preview()?"You're looking at example books. Nothing is saved yet.":`${S.books.length} books, ${S.sessions.length} reading sessions and ${Object.keys(S.habits).length} reading days are saved privately.`):"Practice mode: changes stay only until you close this page."}</p>
   ${S.mode==="live"&&preview()?'<div class="mact"><button class="go" data-act="loadEx">Keep the example books</button><button data-act="startEmpty">Start with an empty library</button></div>':""}
   ${S.mode==="live"&&!preview()&&S.books.some(b=>b.id.startsWith("ex"))?'<div class="mact"><button class="red" data-act="clearEx">Remove the example books</button></div>':""}</section>
   <section class="pn o"><h3>Backup</h3><p class="small">Download a copy of your books, sessions, reading days and settings, or restore one. Restoring adds what’s in the file and updates anything that already exists.</p>
@@ -1019,7 +1030,7 @@ function newRxForMe(){if(S.mode!=="live"||!S.me)return [];const me=S.circle.find
 function render(){
   $("nav").innerHTML=TABS.map(t=>`<a href="#${t[0]}" class="${S.tab===t[0]?"on":""}"${S.tab===t[0]?' aria-current="page"':""}>${t[1]}</a>`).join("");drawBnav();
   let ban="";
-  if(preview())ban=`<div class="banner"><p><b>These are example books</b> so you can see how everything works. Change anything and they’re kept for you to play with, or start with an empty library. Your library is private to this phone.</p><button class="go" data-act="loadEx">Keep examples</button><button data-act="startEmpty">Start empty</button></div>`;
+  if(preview())ban=`<div class="banner"><p><b>These are example books</b> so you can see how everything works. Change anything and they’re kept for you to play with, or start with an empty library. Your library is private to you.</p><button class="go" data-act="loadEx">Keep examples</button><button data-act="startEmpty">Start empty</button></div>`;
   else if(S.mode==="practice")ban=`<div class="banner"><p>${esc(S.note||"Practice mode: open this page signed in to claude.ai to save your library. Changes here are kept only until you close the page.")}</p></div>`;
   $("appT").textContent="My Book Tracker";$("addBtn").textContent="+ Add book";$("langBtn").textContent=LANG==="ar"?"English":"عربي";$("themeBtn").innerHTML=THEME==="light"?MOON:SUN;$("themeBtn").setAttribute("aria-label",THEME==="light"?"Switch to dark mode":"Switch to light mode");$("themeBtn").title=$("themeBtn").getAttribute("aria-label");$("langBtn").setAttribute("lang",LANG==="ar"?"en":"ar");
   const y=scrollY;$("main").innerHTML=ban+V[S.tab]();scrollTo(0,y);drawTimer();queueSync();
@@ -1556,6 +1567,42 @@ document.addEventListener("change",async e=>{const t=e.target;if(t.id!=="rem-on"
   await saveSet({remind:{on,time}});if(on){remindSetup();flash(LANG==="ar"?"سنذكّرك يوميًا.":"Reminder set for "+time+".")}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)remindCheck()});
 setTimeout(()=>{remindSetup();remindCheck()},4000);setInterval(remindCheck,5*60*1000);
+
+/* ---------- v17: accounts, sync and circle invites (installable app with Firebase) ---------- */
+const BA=window.BTAuth&&window.BTAuth.enabled?window.BTAuth:null;
+if(window.BTAuth&&!(BA&&BA.signedHint())){const i=TABS.findIndex(t=>t[0]==="circle");if(i>=0){TABS.splice(i,1);if(S.tab==="circle")S.tab="dashboard";render()}}
+const GICON='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+function signInHTML(){return `<button type="button" class="gbtn" data-act="gsign">${GICON}<span>Continue with Google</span></button>
+  <form id="elinkForm" class="elink"><input type="email" id="el-mail" required placeholder="you@example.com" autocomplete="email" aria-label="Email"><button type="submit">Email me a sign-in link</button></form>`}
+function accountHTML(){if(!BA)return "";const u=BA.user();
+  if(!u)return `<section class="pn y" id="acctSec"><h3>Account &amp; sync</h3><p style="margin-top:0">Sign in to back up your library, use it on all your devices and join your family's reading circle. Everything you've added so far comes with you.</p>${signInHTML()}<p class="small muted" style="margin-bottom:0">No password needed.</p></section>`;
+  return `<section class="pn g" id="acctSec"><h3>Account &amp; sync</h3><div class="acct">${u.photo?`<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">`:`<span class="acav">${esc((u.name||u.email||"?").slice(0,1).toUpperCase())}</span>`}<div><b dir="auto">${esc(u.name||u.email)}</b><div class="small muted" dir="ltr">${esc(u.email)}</div></div></div>
+   <p class="small" style="margin-bottom:10px"><span class="syncdot"></span><span>Synced. Your library is backed up and on every device you sign in on.</span></p><button type="button" data-act="signout">Sign out</button></section>`}
+function inviteHTML(){if(!BA||!BA.user())return "";const url=BA.inviteUrl();if(!url)return "";
+  return `<section class="pn v" id="invSec"><h3>Invite your family</h3><p style="margin-top:0">Send this link. When they open it and sign in, they join your circle.</p>
+   <div class="invrow"><input readonly value="${esc(url)}" dir="ltr" aria-label="Invite link" onclick="this.select()"><button type="button" class="go" data-act="invshare">Share invite</button></div></section>`}
+function nudgeHTML(){if(!BA||BA.user())return "";try{if(localStorage.getItem("bt-nonudge"))return ""}catch(e){}
+  return `<div class="banner nudge"><p><b>Keep your library safe.</b> <span>Sign in to back it up and use it on all your devices.</span></p><button class="go" data-act="gotosign">Sign in</button><button data-act="nonudge" aria-label="Not now">Not now</button></div>`}
+{const vs=V.settings;V.settings=()=>{const h=vs(),a=accountHTML();return a?h.replace('<div class="grid">','<div class="grid">'+a):h}}
+{const vc=V.circle;V.circle=()=>{const h=vc(),x=inviteHTML();return x?x+h:h}}
+{const vd=V.dashboard;V.dashboard=(...a)=>{const h=vd(...a),n=preview()?"":nudgeHTML();return n?n+h:h}}
+document.addEventListener("click",async e=>{const a=e.target.closest("[data-act]");if(!a||!BA)return;const act=a.dataset.act;
+  if(act==="gsign"){e.stopPropagation();a.disabled=true;try{await BA.google()}catch(err){a.disabled=false;if(!/cancelled|closed-by-user/.test(err&&err.code||""))flash((LANG==="ar"?"تعذّر تسجيل الدخول":"Couldn't sign in")+(err&&err.code?" ("+err.code.replace("auth/","")+")":""))}}
+  else if(act==="signout"){e.stopPropagation();if(confirm(LANG==="ar"?"تسجيل الخروج من هذا الجهاز؟ تبقى مكتبتك محفوظة في حسابك.":"Sign out on this device? Your library stays safe in your account."))await BA.signOut()}
+  else if(act==="invshare"){e.stopPropagation();const url=BA.inviteUrl(),txt=LANG==="ar"?"انضم إلى دائرة القراءة العائلية في متتبّع كتبي":"Join our family reading circle on My Book Tracker";
+    try{if(navigator.share){await navigator.share({title:"My Book Tracker",text:txt,url});return}}catch(err){if(err&&err.name==="AbortError")return}
+    try{await navigator.clipboard.writeText(url);flash(LANG==="ar"?"نُسخ رابط الدعوة.":"Invite link copied.")}catch(err){const i=document.querySelector("#invSec input");if(i){i.select()}}}
+  else if(act==="gotosign"){e.stopPropagation();location.hash="settings";setTimeout(()=>{const s=$("acctSec");if(s)s.scrollIntoView({behavior:"smooth",block:"start"})},350)}
+  else if(act==="nonudge"){e.stopPropagation();try{localStorage.setItem("bt-nonudge","1")}catch(err){}render()}},true);
+document.addEventListener("submit",async e=>{if(e.target.id!=="elinkForm"||!BA)return;e.preventDefault();e.stopPropagation();const m=$("el-mail").value.trim(),b=e.target.querySelector("button");b.disabled=true;
+  try{await BA.emailLink(m);e.target.outerHTML=`<p class="elsent"><b>Check your email.</b> <span>We sent a sign-in link to</span> <span dir="ltr">${esc(m)}</span>. <span>Open it on this device.</span></p>`;if(LANG==="ar")trTree($("acctSec"))}
+  catch(err){b.disabled=false;flash((LANG==="ar"?"تعذّر إرسال الرابط":"Couldn't send the link")+(err&&err.code?" ("+err.code.replace("auth/","")+")":""))}},true);
+{const ow=openWelcome;openWelcome=function(...a){const r=ow.apply(this,a);if(BA&&BA.user()&&$("w-share")&&!$("w-share").dataset.set){$("w-share").checked=true;$("w-share").dataset.set="1"}return r}}
+addEventListener("bt-migrated",()=>flash(LANG==="ar"?"نُسخت مكتبتك إلى حسابك.":"Your library was copied to your account."));
+addEventListener("bt-joined",()=>flash(LANG==="ar"?"انضممت إلى دائرة القراءة العائلية.":"You joined the family reading circle."));
+addEventListener("bt-sync-error",()=>flash(LANG==="ar"?"تعذّر حفظ تغيير في حسابك.":"Couldn't save a change to your account."));
+addEventListener("bt-auth-error",()=>flash(LANG==="ar"?"انتهت صلاحية رابط الدخول. اطلب رابطًا جديدًا.":"That sign-in link has expired. Ask for a new one."));
+Object.assign(AR,{"Account & sync":"الحساب والمزامنة","Sign in to back up your library, use it on all your devices and join your family's reading circle. Everything you've added so far comes with you.":"سجّل الدخول لحفظ نسخة من مكتبتك واستخدامها على كل أجهزتك والانضمام إلى دائرة القراءة العائلية. كل ما أضفته حتى الآن ينتقل معك.","Continue with Google":"المتابعة باستخدام Google","Email me a sign-in link":"أرسل لي رابط الدخول","No password needed.":"لا حاجة لكلمة مرور.","Synced. Your library is backed up and on every device you sign in on.":"متزامن. مكتبتك محفوظة وموجودة على كل جهاز تسجّل الدخول عليه.","Sign out":"تسجيل الخروج","Invite your family":"ادعُ عائلتك","Send this link. When they open it and sign in, they join your circle.":"أرسل هذا الرابط. عندما يفتحونه ويسجّلون الدخول ينضمّون إلى دائرتك.","Share invite":"مشاركة الدعوة","Keep your library safe.":"احفظ مكتبتك.","Sign in to back it up and use it on all your devices.":"سجّل الدخول لحفظ نسخة منها واستخدامها على كل أجهزتك.","Sign in":"تسجيل الدخول","Not now":"ليس الآن","Check your email.":"تفقّد بريدك.","We sent a sign-in link to":"أرسلنا رابط الدخول إلى","Open it on this device.":"افتحه على هذا الجهاز."});
 
 }
 </script>
