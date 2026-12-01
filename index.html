@@ -1718,7 +1718,7 @@ async function openScanner(){if(SC)return;readQuick();
     setTimeout(loop,400)}catch(e){msg(LANG==="ar"?"الماسح غير متاح دون إنترنت. اكتب رقم ISBN.":"The scanner needs internet the first time. Type the ISBN instead.")}}
 async function isbnLookup(isbn){
   let t="",au="",pg=0,yr=0,img="";
-  try{const r=await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`);const j=await r.json(),d=j["ISBN:"+isbn];
+  try{let r=null;for(let a=0;a<3&&!(r&&r.ok);a++){if(a)await new Promise(z=>setTimeout(z,700*a));r=await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`).catch(()=>null)}const j=r&&r.ok?await r.json():{},d=j["ISBN:"+isbn];
     if(d){t=d.title+(d.subtitle&&d.title.length<30?": "+d.subtitle:"");au=(d.authors||[]).map(a=>a.name).join(", ");pg=+d.number_of_pages||0;yr=+(String(d.publish_date||"").match(/\d{4}/)||[0])[0];img=d.cover&&(d.cover.large||d.cover.medium)||""}}catch(e){}
   if(!t){try{const r=await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`);const j=await r.json(),v=j.items&&j.items[0]&&j.items[0].volumeInfo;
     if(v){t=v.title||"";au=(v.authors||[]).join(", ");pg=+v.pageCount||0;yr=+(String(v.publishedDate||"").match(/\d{4}/)||[0])[0];img=v.imageLinks&&(v.imageLinks.thumbnail||"").replace("http:","https:").replace("&edge=curl","")||""}}catch(e){}}
