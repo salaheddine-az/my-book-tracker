@@ -549,6 +549,86 @@ html[data-theme=light] .hero button.ghost{background:rgba(255,252,246,.7);border
 .cover{border-radius:10px}
 #splash{background:#07080B}html[data-theme=light] #splash{background:#F4EEE3}
 .scanbtn{border-color:var(--y);color:var(--y)}
+/* ===== v20: Cinema Glow layouts ===== */
+/* header floats over the glow */
+.bar-top,html[data-theme=light] .bar-top{background:color-mix(in srgb,var(--bg) 62%,transparent);border-bottom:0}
+#appT.pt{font:800 30px/1.1 Sora,"Readex Pro",sans-serif;letter-spacing:-.04em}
+@media(max-width:719px){body:not([data-tab=dashboard]) .brand{display:none}
+ body[data-tab=dashboard] #appT{font-size:18px}
+ #themeBtn,#addBtn{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center}
+ #themeBtn{background:var(--glass);border:1px solid var(--glassB);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}}
+/* home: the stage */
+.stage{position:relative;isolation:isolate;display:grid;justify-items:center;text-align:center;margin:0 0 22px}
+.stage-bg{position:absolute;z-index:-1;left:50%;top:-140px;width:100vw;max-width:1400px;height:640px;transform:translateX(-50%);filter:blur(56px) saturate(1.6);opacity:.78;pointer-events:none;
+ -webkit-mask-image:linear-gradient(#000 45%,transparent 92%);mask-image:linear-gradient(#000 45%,transparent 92%);transition:opacity .25s}
+.stage-bg.fade{opacity:.15}
+.stage-bg .cover{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none;padding:0}.stage-bg .cover *{display:none}
+.stage-bg.none{background:radial-gradient(40% 50% at 30% 40%,rgba(167,139,250,.35),transparent 70%),radial-gradient(40% 50% at 70% 35%,rgba(255,138,102,.3),transparent 70%)}
+html[data-theme=light] .stage-bg{opacity:.55;filter:blur(56px) saturate(1.5) brightness(1.2)}
+.st-hello{font-size:14px;color:var(--mute);margin:2px 0 14px;justify-self:start}
+.st-track{display:flex;gap:16px;width:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0}
+.st-track::-webkit-scrollbar{display:none}
+.st-item{flex:0 0 100%;scroll-snap-align:center;display:grid;justify-items:center;gap:6px;min-width:0}
+.st-cv .cover{width:min(44vw,190px);border-radius:14px;box-shadow:0 30px 60px rgba(0,0,0,.6)}
+html[data-theme=light] .st-cv .cover{box-shadow:0 26px 50px rgba(90,55,20,.35)}
+.st-t{margin:14px 0 0;font:800 clamp(26px,6vw,36px)/1.1 Sora,"Readex Pro",sans-serif;letter-spacing:-.04em;max-width:92%}
+.st-t2{font-size:15px;color:var(--mute)}
+.st-m{font-size:14px;color:var(--mute);max-width:92%}
+.st-bar{width:min(260px,70%);height:5px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden}
+html[data-theme=light] .st-bar{background:rgba(70,45,20,.14)}
+.st-bar i{display:block;height:100%;border-radius:3px;background:var(--ink)}
+.st-go{margin-top:14px;min-height:50px;padding:0 28px;font-size:15px}
+.st-sub{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:8px}
+.st-pg{display:flex;align-items:center;gap:6px}.st-pg input{width:5.5em;min-height:36px;text-align:center}
+.st-empty .st-ph{width:120px;height:180px;border-radius:14px;display:grid;place-items:center;color:var(--mute);background:var(--glass);border:1px dashed var(--glassB)}
+.stage .hdots2{margin-top:10px}
+.st-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;margin-top:22px;text-align:start}
+.st-fig{display:grid;gap:2px;padding:14px;border-radius:20px;background:var(--glass);border:1px solid var(--glassB);color:var(--ink);text-decoration:none;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.st-fig b{font:700 22px Sora,"Readex Pro",sans-serif;letter-spacing:-.03em}.st-fig b small{font-size:13px;color:var(--mute);font-weight:600}.st-fig b.c-y{color:var(--y)}
+.st-fig span{font-size:11.5px;color:var(--mute)}
+.st-head{display:flex;justify-content:space-between;align-items:baseline;width:100%;margin:22px 0 10px}.st-head h3{margin:0;font:700 18px Sora,"Readex Pro",sans-serif}
+.st-head a{font-size:13px;text-decoration:none}
+.st-next{display:flex;gap:12px;width:100%;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.st-next::-webkit-scrollbar{display:none}
+.st-next .cover{width:96px;border-radius:12px}
+@media(min-width:720px){.st-cv .cover{width:200px}.stage{max-width:760px;margin-inline:auto}}
+/* library view switcher: white pill */
+.seg{background:var(--glass);border:1px solid var(--glassB);border-radius:999px}
+.seg button{border-radius:999px}
+.seg button[aria-selected=true],html[data-theme=light] .seg button[aria-selected=true]{background:var(--btn);color:var(--btnInk)}
+/* Discover: featured pick */
+.feat{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;margin:16px 0 6px;background:#14110E;min-height:210px}
+.feat-bg{position:absolute;inset:-50px;z-index:-2;filter:blur(34px) saturate(1.5);opacity:.85}
+.feat-bg .cover{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none;padding:0}.feat-bg .cover *{display:none}
+.feat::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(7,8,11,.86),rgba(7,8,11,.25))}
+[dir=rtl] .feat::after{background:linear-gradient(270deg,rgba(7,8,11,.86),rgba(7,8,11,.25))}
+.feat-in{display:flex;gap:16px;padding:18px;color:#fff;align-items:stretch}
+.feat-txt{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.feat-tag{align-self:flex-start;font:700 10px Sora,"Readex Pro",sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:5px 10px;border-radius:10px;background:#FF8A66;color:#07080B}
+.feat h3{margin:6px 0 0;font:800 23px/1.15 Sora,"Readex Pro",sans-serif;letter-spacing:-.03em}
+.feat-au{font-size:13px;color:rgba(255,255,255,.78)}.feat-why{font-size:12.5px;color:rgba(255,255,255,.72)}
+.feat-act{display:flex;gap:8px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
+.feat .go{background:#fff;color:#07080B;border-color:#fff}.feat .ghost{color:#fff;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.1)}
+.feat-cv .cover{width:112px;border-radius:10px;box-shadow:0 16px 34px rgba(0,0,0,.6)}
+/* Habits: streak ring */
+.ringhero{display:grid;justify-items:center;text-align:center;margin:4px 0 18px;position:relative;isolation:isolate}
+.ringhero::before{content:"";position:absolute;z-index:-1;top:10px;width:240px;height:240px;border-radius:50%;background:var(--y);filter:blur(90px);opacity:.28}
+.ring{--p:50;width:176px;height:176px;border-radius:50%;background:conic-gradient(var(--y) calc(var(--p)*1%),rgba(127,127,127,.18) 0);display:grid;place-items:center}
+.ring>div{width:150px;height:150px;border-radius:50%;background:var(--bg);display:grid;place-content:center;gap:2px}
+.ring b{font:800 48px/1 Sora,"Readex Pro",sans-serif;letter-spacing:-.04em}.ring span{font-size:12px;color:var(--mute)}
+.ringhero p{margin:12px 0 0;font-size:13.5px;color:var(--mute)}
+/* book details: centred, cover-lit */
+@media(max-width:719px){
+ .dethead{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;padding-inline-end:0;gap:10px}
+ .dethead .detcov .cover{width:150px;border-radius:12px;box-shadow:0 26px 50px rgba(0,0,0,.55)}
+ .dethead h2{font-size:28px;letter-spacing:-.04em;margin-top:6px}
+ .dethead>div>div[style*="flex"]{justify-content:center}
+ .dethead .mact{justify-content:center}
+ .dethead .mact button{min-height:44px}
+ .det-bg{opacity:.85;inset:-120px -80px -40px}
+ .statrow{border-radius:20px;background:var(--glass);border:1px solid var(--glassB)}
+}
+.bar-top,html[data-theme=light] .bar-top{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;transition:background-color .25s}
+body.scrolled .bar-top{background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 html:not(.cloud) div:has(> span.wn):has(#w-nick){display:none}
 html:not(.cloud) .rxnote{display:none!important}
 </style>
@@ -1712,5 +1792,55 @@ document.addEventListener("click",async e=>{const a=e.target.closest("[data-act=
   const go=()=>{if(!$("ov").hidden){setTimeout(go,800);return}$("addBtn").click();if(h0==="scan"&&canScan())setTimeout(()=>openScanner(),350)};setTimeout(go,1400)}}
 Object.assign(AR,{"Share your finished book?":"هل تشارك كتابك المنتهي؟","Share":"مشاركة","Couldn't make the image.":"تعذّر إنشاء الصورة."});
 
+/* ---------- v20: Cinema Glow layouts (home stage, page titles, featured pick, streak ring) ---------- */
+const isPhone=()=>innerWidth<720;
+function hoursLeft(b){const left=Math.max(0,(+b.total||0)-(+b.cur||0));if(!left)return "";if(b.unit==="hours")return left<1?"<1 h left":Math.round(left)+" h left";const h=left/45;return h<1?Math.max(5,Math.round(h*60/5)*5)+" min left":"~"+Math.round(h)+" h left"}
+function stageItem(b){const p=Math.round(pct(b)),hl=hoursLeft(b);
+  return `<div class="st-item"><button class="cvbtn st-cv" data-open="${esc(b.id)}" aria-label="Open ${esc(T(b))}">${cover(b)}</button>
+   <h3 class="st-t" dir="auto">${esc(T(b))}</h3>${T2(b)?`<div class="st-t2" dir="auto">${esc(T2(b))}</div>`:""}
+   <div class="st-m"><span dir="auto">${esc(b.author||"")}</span>${b.author?" · ":""}<span>${unitW(b)} ${+b.cur||0} / ${+b.total||"?"}</span></div>
+   <div class="st-bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress"><i style="width:${p}%"></i></div>
+   <button class="go st-go" data-start="${esc(b.id)}">${TM&&TM.book===b.id?"⏱ Timing…":`▶ <span>Continue</span>${hl?` · <span>${hl}</span>`:""}`}</button>
+   <div class="st-sub"><button class="ghost sm" data-finish="${esc(b.id)}">✓ Finished</button><label class="st-pg"><span class="small muted">${unitW(b)}</span><input class="q" type="number" min="0" step="any" value="${+b.cur||0}" data-cur="${esc(b.id)}" aria-label="${unitW(b)} you're on"></label></div></div>`}
+function pagesToday(){return sessions().filter(s=>s.date===TODAYS&&s.unit!=="hours").reduce((a,s)=>a+Math.max(0,(+s.to||0)-(+s.from||0)),0)}
+function weekDays(){const H=habits();let n=0;for(let i=0;i<7;i++){const d=new Date(TODAY);d.setDate(d.getDate()-i);const h=H[iso(d)];if(h&&(h.r||h.l))n++}return n}
+function glowStage(reading){const nick=(sets().nick||"").trim(),hr=new Date().getHours(),greet=hr<12?"Good morning":hr<18?"Good afternoon":"Good evening",n=reading.length,first=reading[0];
+  const cy=TODAY.getFullYear(),gi=goalInfo(cy),pt=pagesToday(),wk=weekDays();
+  const next=books().filter(b=>status(b)==="To read"&&b.source!=="Waiting for publication").sort((a,b)=>(a.order||0)-(b.order||0)).slice(0,8);
+  const hello=`<div class="st-hello"><span>${greet}</span>${nick?`<span>, </span><span dir="auto">${esc(nick)}</span>`:""}</div>`;
+  const body=n?`<div class="heroes st-track${n>1?" multi":""}" ${n>1?'role="region" aria-label="Currently reading"':""}>${reading.map(stageItem).join("")}</div>${n>1?`<div class="hdots2" aria-hidden="true">${reading.map((b,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div>`:""}`
+   :`<div class="st-item st-empty"><div class="st-ph" aria-hidden="true"><svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5.5C6.5 4.5 9.5 4.6 12 6.5c2.5-1.9 5.5-2 8-1v13c-2.5-1-5.5-.9-8 1-2.5-1.9-5.5-2-8-1z"/><path d="M12 6.5v13"/></svg></div><h3 class="st-t">Ready for your next book?</h3><div class="st-m">Pick from your to-read list or discover something new.</div><button class="go st-go" data-act="pick">Pick a book for me</button><div class="st-sub"><a class="btnlike" href="#discover">Discover books</a></div></div>`;
+  return `<section class="stage">${first?`<div class="stage-bg" aria-hidden="true">${cover(first)}</div>`:'<div class="stage-bg none" aria-hidden="true"></div>'}${hello}${body}
+   <div class="st-stats"><a class="st-fig" href="#review"><b>${gi.f}<small>/${gi.goal}</small></b><span>books in ${cy}</span></a><a class="st-fig" href="#habits"><b class="c-y">${curStreak()}</b><span>day streak</span></a>${pt?`<a class="st-fig" href="#habits"><b>${pt}</b><span>pages today</span></a>`:`<a class="st-fig" href="#habits"><b>${wk}<small>/7</small></b><span>days this week</span></a>`}</div>
+   ${next.length?`<div class="st-head"><h3>Up next</h3><a href="#library">See all</a></div><div class="st-next">${next.map(b=>`<button class="cvbtn" data-open="${esc(b.id)}" aria-label="${esc(T(b))}">${cover(b)}</button>`).join("")}</div>`:""}</section>`}
+heroBlock=glowStage;
+/* the glow follows the book you swipe to */
+addEventListener("scroll",e=>{const h=e.target;if(!h.classList||!h.classList.contains("st-track"))return;clearTimeout(h._t);h._t=setTimeout(()=>{const kids=[...h.children],w=h.getBoundingClientRect(),c=w.left+w.width/2;let best=0,bd=1e9;
+  kids.forEach((k,i)=>{const r=k.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-c);if(d<bd){bd=d;best=i}});const st=h.closest(".stage"),bg=st&&st.querySelector(".stage-bg"),cv=kids[best]&&kids[best].querySelector(".st-cv");
+  if(bg&&cv&&bg.dataset.i!==String(best)){bg.dataset.i=best;bg.classList.add("fade");setTimeout(()=>{bg.innerHTML=cv.innerHTML;bg.classList.remove("fade")},180)}},60)},true);
+/* big page titles, like a native app */
+{const r0=render;render=function(...a){const out=r0.apply(this,a);try{post()}catch(e){console.error(e)}return out}}
+function post(){const t=$("appT"),cur=TABS.find(x=>x[0]===S.tab);document.body.dataset.tab=S.tab;
+  if(t){if(isPhone()&&S.tab!=="dashboard"&&cur){t.textContent=L(cur[1]);t.classList.add("pt")}else{t.textContent=L("My Book Tracker");t.classList.remove("pt")}}
+  if(S.tab==="discover")featured();if(S.tab==="habits")ringHero()}
+/* Discover: a featured pick that glows in its cover's colours */
+let FEAT=null;
+function featured(){if(!CAT||$("featCard"))return;const d=S.disc||{};if(d.all||d.q||d.genre||d.cover||(d.sort&&d.sort!=="pop"))return;const head=document.querySelector("#main .dhead");if(!head)return;
+  try{if(!FEAT||!CAT[FEAT.i]||books().some(b=>catOf(b)===FEAT.i)){const r=recommend();FEAT=r&&r[0]?r[0]:null}}catch(e){FEAT=null}
+  let c=FEAT?CAT[FEAT.i]:null;if(!c){c=CAT.find(x=>x.sp>=0&&!books().some(b=>catOf(b)===x.i));if(!c)return;FEAT={i:c.i,why:"new",g:c.g}}
+  const cb=catBook(c),why=FEAT.why?recWhy(FEAT,c):"";const el=document.createElement("section");el.id="featCard";el.className="feat";
+  el.innerHTML=`<div class="feat-bg" aria-hidden="true">${cover(cb)}</div><div class="feat-in"><div class="feat-txt"><span class="feat-tag">Picked for you</span><h3 dir="auto">${esc(c.en||c.ar)}</h3><div class="feat-au" dir="auto">${esc(c.au||"")}</div>${why?`<div class="feat-why">${why}</div>`:""}
+   <div class="feat-act"><button class="go sm" data-catwant="${c.i}">+ Want to read</button><button class="ghost sm" data-catview="${c.i}">Details</button></div></div><button class="cvbtn feat-cv" data-catview="${c.i}" aria-label="${esc(c.en||c.ar)}">${cover(cb)}</button></div>`;
+  head.after(el);if(LANG==="ar")trTree(el)}
+/* Habits: the streak ring */
+function ringHero(){if($("ringHero"))return;const m=$("main");if(!m)return;const H=habits(),cs=curStreak();
+  const ks=Object.keys(H).filter(k=>H[k]&&(H[k].r||H[k].l)).sort();let best=0,run=0,prev=null;ks.forEach(k=>{const d=new Date(k+"T00:00");if(prev&&(d-prev)/864e5===1)run++;else run=1;best=Math.max(best,run);prev=d});
+  const goal=Math.max(cs,best,7),pc=Math.round(cs/goal*100),left=best-cs;
+  const msg=cs&&cs>=best?(LANG==="ar"?"هذه أطول سلسلة لك على الإطلاق!":"This is your longest streak ever!"):left>0&&cs?(LANG==="ar"?`أفضل سلسلة لك ${best} يومًا. بقي ${left} لتتجاوزها.`:`Your best is ${best} days. ${left} more to beat it.`):(LANG==="ar"?"اقرأ اليوم لتبدأ سلسلة جديدة.":"Read today to start a new streak.");
+  const el=document.createElement("section");el.id="ringHero";el.className="ringhero";
+  el.innerHTML=`<div class="ring" style="--p:${pc}"><div><b>${cs}</b><span>day streak</span></div></div><p>${esc(msg)}</p>`;m.prepend(el);if(LANG==="ar")trTree(el)}
+Object.assign(AR,{"Continue":"تابِع","Up next":"التالي","See all":"عرض الكل","day streak":"يوم متتالٍ","pages today":"صفحة اليوم","days this week":"أيام هذا الأسبوع","Picked for you":"اخترناه لك","Details":"التفاصيل","+ Want to read":"+ أريد قراءته","Ready for your next book?":"مستعد لكتابك التالي؟"});
+
+addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY>8)},{passive:true});
 }
 </script>

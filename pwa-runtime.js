@@ -25,7 +25,7 @@
   var putBlob=function(id,bl){return idbReq("blobs","readwrite",function(s){return s.put(bl,id)})};
   var getBlob=function(id){return idbReq("blobs","readonly",function(s){return s.get(id)})};
   function localCaps(){
-    function changed(){setTimeout(function(){subs.slice().forEach(function(f){try{f()}catch(e){console.error(e)}})},0)}
+    var pend=null;function changed(){if(pend)return;pend=setTimeout(function(){pend=null;subs.slice().forEach(function(f){try{f()}catch(e){console.error(e)}})},40)}
     function snapDoc(p){return {id:p.split("/").pop(),exists:Object.prototype.hasOwnProperty.call(store,p),data:function(){return clone(store[p])},metadata:{}}}
     function sub(f){subs.push(f);setTimeout(f,0);return function(){var i=subs.indexOf(f);if(i>=0)subs.splice(i,1)}}
     function doc(p){if(seg(p)%2)throw err("doc path must have even segments: "+p);
