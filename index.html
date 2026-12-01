@@ -1,5 +1,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Books">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>My Book Tracker</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#0D1015">
@@ -488,6 +492,7 @@ html[data-theme=light] #splash{background:#F6F3EE}html[data-theme=light] #splash
 .syncdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--g);margin-inline-end:8px;box-shadow:0 0 0 4px rgba(94,211,179,.18)}
 .invrow{display:flex;gap:8px;flex-wrap:wrap}.invrow input{flex:1 1 220px;font-size:13px}
 .banner.nudge{margin-bottom:16px}
+.banner.toast.sharet{display:flex;align-items:center;gap:12px;justify-content:space-between}
 html:not(.cloud) div:has(> span.wn):has(#w-nick){display:none}
 html:not(.cloud) .rxnote{display:none!important}
 </style>
@@ -1603,6 +1608,53 @@ addEventListener("bt-joined",()=>flash(LANG==="ar"?"انضممت إلى دائر
 addEventListener("bt-sync-error",()=>flash(LANG==="ar"?"تعذّر حفظ تغيير في حسابك.":"Couldn't save a change to your account."));
 addEventListener("bt-auth-error",()=>flash(LANG==="ar"?"انتهت صلاحية رابط الدخول. اطلب رابطًا جديدًا.":"That sign-in link has expired. Ask for a new one."));
 Object.assign(AR,{"Account & sync":"الحساب والمزامنة","Sign in to back up your library, use it on all your devices and join your family's reading circle. Everything you've added so far comes with you.":"سجّل الدخول لحفظ نسخة من مكتبتك واستخدامها على كل أجهزتك والانضمام إلى دائرة القراءة العائلية. كل ما أضفته حتى الآن ينتقل معك.","Continue with Google":"المتابعة باستخدام Google","Email me a sign-in link":"أرسل لي رابط الدخول","No password needed.":"لا حاجة لكلمة مرور.","Synced. Your library is backed up and on every device you sign in on.":"متزامن. مكتبتك محفوظة وموجودة على كل جهاز تسجّل الدخول عليه.","Sign out":"تسجيل الخروج","Invite your family":"ادعُ عائلتك","Send this link. When they open it and sign in, they join your circle.":"أرسل هذا الرابط. عندما يفتحونه ويسجّلون الدخول ينضمّون إلى دائرتك.","Share invite":"مشاركة الدعوة","Keep your library safe.":"احفظ مكتبتك.","Sign in to back it up and use it on all your devices.":"سجّل الدخول لحفظ نسخة منها واستخدامها على كل أجهزتك.","Sign in":"تسجيل الدخول","Not now":"ليس الآن","Check your email.":"تفقّد بريدك.","We sent a sign-in link to":"أرسلنا رابط الدخول إلى","Open it on this device.":"افتحه على هذا الجهاز."});
+
+/* ---------- v18: share cards and home-screen shortcuts ---------- */
+async function drawBookCover(x,b,dx,dy,cw,ch){const src=coverSrc(b);
+  if(src){const im=await loadImg(src);if(im){x.drawImage(im,dx,dy,cw,ch);return true}}
+  if(hasSp(b)){const im=await loadImg(`covers/c${String(Math.floor(b.sp/100)).padStart(3,"0")}.webp`);if(im){const p=b.sp%100,sw=im.width/10,sh=im.height/10;x.drawImage(im,(p%10)*sw,Math.floor(p/10)*sh,sw,sh,dx,dy,cw,ch);return true}}
+  return false}
+function wrapLines(x,t,maxW,maxL){const words=String(t).split(/\s+/),out=[];let line="";
+  for(const w of words){const tt=line?line+" "+w:w;if(x.measureText(tt).width>maxW&&line){out.push(line);line=w;if(out.length===maxL)break}else line=tt}
+  if(out.length<maxL&&line)out.push(line);else if(out.length===maxL&&line&&out[maxL-1]!==line){let l=out[maxL-1];while(l&&x.measureText(l+"…").width>maxW)l=l.slice(0,-1);out[maxL-1]=l+"…"}return out}
+async function finishCard(b){const W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+  try{await Promise.all(["800 64px Manrope","600 32px Manrope","400 30px Readex Pro","700 60px Readex Pro"].map(f=>document.fonts.load(f)))}catch(e){}
+  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,"#1B1530");g.addColorStop(1,"#0D1015");x.fillStyle=g;x.fillRect(0,0,W,H);
+  const cw=440,ch=660,cx=(W-cw)/2,cy=190;
+  /* soft glow of the cover behind it */
+  const tmp=document.createElement("canvas");tmp.width=cw;tmp.height=ch;const tx=tmp.getContext("2d");const has=await drawBookCover(tx,b,0,0,cw,ch);
+  if(has){x.save();x.globalAlpha=.55;x.filter="blur(70px)";x.drawImage(tmp,cx-120,cy-60,cw+240,ch+160);x.restore()}
+  x.save();x.shadowColor="rgba(0,0,0,.55)";x.shadowBlur=60;x.shadowOffsetY=24;x.beginPath();x.roundRect(cx,cy,cw,ch,18);x.fillStyle=has?"#000":gcol(b.genre);x.fill();x.restore();
+  x.save();x.beginPath();x.roundRect(cx,cy,cw,ch,18);x.clip();
+  if(has)x.drawImage(tmp,cx,cy);else{x.fillStyle="#fff";x.font="700 44px Manrope, 'Readex Pro', sans-serif";x.textAlign="center";x.direction=/[؀-ۿ]/.test(T(b))?"rtl":"ltr";wrapLines(x,T(b),cw-60,5).forEach((l,i)=>x.fillText(l,W/2,cy+120+i*58))}
+  x.restore();
+  x.textAlign="center";x.fillStyle="#F5B544";x.font="600 32px Manrope, sans-serif";x.direction=LANG==="ar"?"rtl":"ltr";x.fillText(LANG==="ar"?"أنهيت للتو":"JUST FINISHED",W/2,120);
+  const t=T(b),ar=/[؀-ۿ]/.test(t);x.direction=ar?"rtl":"ltr";x.fillStyle="#F3EEE6";x.font=ar?"700 58px 'Readex Pro', sans-serif":"800 62px Manrope, sans-serif";
+  const lines=wrapLines(x,t,W-160,2);let y=cy+ch+100;lines.forEach(l=>{x.fillText(l,W/2,y);y+=72});
+  if(b.author){x.fillStyle="#97A3C2";x.font="400 32px 'Readex Pro', sans-serif";x.direction=/[؀-ۿ]/.test(b.author)?"rtl":"ltr";x.fillText(b.author,W/2,y);y+=60}
+  const r=+b.rating||0;if(r){x.font="400 46px sans-serif";x.direction="ltr";x.fillStyle="#F5B544";x.fillText("★".repeat(r)+"☆".repeat(5-r),W/2,y+8);y+=60}
+  const cy2=TODAY.getFullYear(),n=finishedIn(cy2).length,goal=sets().yearGoal;
+  x.fillStyle="#5ED3B3";x.font="600 30px Manrope, 'Readex Pro', sans-serif";x.direction=LANG==="ar"?"rtl":"ltr";
+  x.fillText(LANG==="ar"?`الكتاب ${n} من ${goal} في ${cy2}`:`Book ${n} of ${goal} in ${cy2}`,W/2,Math.min(y+30,H-110));
+  const logo=await loadImg("icon-192.png");x.direction="ltr";x.font="700 28px Manrope, sans-serif";const lab="My Book Tracker",lw=x.measureText(lab).width,lx=(W-(lw+56))/2;
+  if(logo)x.drawImage(logo,lx,H-78,40,40);x.fillStyle="#97A3C2";x.textAlign="left";x.fillText(lab,lx+56,H-48);
+  return new Promise(res=>{try{c.toBlob(bl=>res(bl),"image/png")}catch(e){res(null)}})}
+async function shareFinished(id){const b=books().find(x=>x.id===id);if(!b)return;const bl=await finishCard(b);if(!bl){flash("Couldn't make the image.");return}
+  const name="finished-"+(T(b).replace(/[^\p{L}\p{N}]+/gu,"-").slice(0,40)||"book")+".png",file=new File([bl],name,{type:"image/png"});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:(LANG==="ar"?"أنهيت للتو: ":"Just finished: ")+T(b)});return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{if(DL){await DL.save({filename:name,data:bl});return}}catch(e){if(e&&e.code==="declined")return}
+  const u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+{const f1=finishBook;finishBook=async function(id,...a){const r=await f1.call(this,id,...a);setTimeout(()=>{const t=document.createElement("div");t.className="banner toast sharet";t.setAttribute("role","status");
+  t.innerHTML=`<span>Share your finished book?</span><button class="go sm" data-act="sharefin" data-id="${esc(id)}">Share</button>`;if(LANG==="ar")trTree(t);document.body.appendChild(t);setTimeout(()=>t.remove(),9000)},1400);return r}}
+document.addEventListener("click",async e=>{const a=e.target.closest("[data-act=sharefin]");if(!a)return;e.stopPropagation();a.disabled=true;a.textContent="…";try{await shareFinished(a.dataset.id)}finally{const t=a.closest(".sharet");if(t)t.remove()}},true);
+/* a share button on finished books' details */
+{const dd=drawDetails;drawDetails=function(...a){const r=dd.apply(this,a);try{const id=D&&(D.id||D),b=books().find(x=>x.id===id);const act=$("ov").querySelector(".detacts,.dethead .mact,.dethead");
+  if(b&&status(b)==="Completed"&&!$("ov").querySelector("[data-act=sharefin]")){const btn=document.createElement("button");btn.type="button";btn.className="sm";btn.dataset.act="sharefin";btn.dataset.id=b.id;btn.textContent=LANG==="ar"?"مشاركة":"Share";
+    const host=$("ov").querySelector("[data-act=editbook],[data-edit]");if(host&&host.parentElement)host.parentElement.appendChild(btn)}}catch(e){}return r}}
+/* home-screen shortcuts: #add and #scan open straight into adding a book */
+{const h0=location.hash.slice(1);if(h0==="add"||h0==="scan"){history.replaceState(null,"",location.pathname+location.search);
+  const go=()=>{if(!$("ov").hidden){setTimeout(go,800);return}$("addBtn").click();if(h0==="scan"&&canScan())setTimeout(()=>openScanner(),350)};setTimeout(go,1400)}}
+Object.assign(AR,{"Share your finished book?":"هل تشارك كتابك المنتهي؟","Share":"مشاركة","Couldn't make the image.":"تعذّر إنشاء الصورة."});
 
 }
 </script>

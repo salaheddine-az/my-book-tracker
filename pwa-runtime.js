@@ -121,7 +121,11 @@
   };
 
   /* offline support */
-  if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+  if("serviceWorker" in navigator){var hadSW=!!navigator.serviceWorker.controller,shown=false;
+    addEventListener("load",function(){navigator.serviceWorker.register("sw.js").then(function(reg){document.addEventListener("visibilitychange",function(){if(!document.hidden)reg.update().catch(function(){})});setInterval(function(){reg.update().catch(function(){})},30*60*1000)}).catch(function(){})});
+    navigator.serviceWorker.addEventListener("controllerchange",function(){if(!hadSW||shown)return;shown=true;var ar=LS.get("bt-lang")==="ar",t=document.createElement("div");t.className="banner toast sharet";t.setAttribute("role","status");
+      t.innerHTML='<span dir="auto">'+(ar?"نسخة جديدة من التطبيق جاهزة.":"A new version of the app is ready.")+'</span><button class="go sm" dir="auto">'+(ar?"تحديث":"Update")+'</button>';
+      t.querySelector("button").onclick=function(){if(window.__flush)window.__flush();location.reload()};document.body.appendChild(t)})}
   /* "Install app" button, shown when the browser offers installation */
   var promptEv=null;
   addEventListener("beforeinstallprompt",function(e){e.preventDefault();promptEv=e;var b=document.getElementById("installBtn");if(b)b.hidden=false;else{b=document.createElement("button");b.id="installBtn";b.className="go";b.textContent=(LS.get("bt-lang")==="ar")?"ثبّت التطبيق":"Install app";b.setAttribute("dir","auto");
