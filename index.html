@@ -629,6 +629,55 @@ html[data-theme=light] .st-bar{background:rgba(70,45,20,.14)}
 }
 .bar-top,html[data-theme=light] .bar-top{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;transition:background-color .25s}
 body.scrolled .bar-top{background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+/* ===== v21: home below the stage ===== */
+@media(max-width:719px){.brand{display:none}.st-hello{display:none}
+ #appT.gt{font:600 16px/1.3 Sora,"Readex Pro",sans-serif;letter-spacing:-.01em;color:var(--mute)}}
+.dash{display:grid;gap:12px;max-width:760px;margin:0 auto}
+.dash .st-head{margin:14px 0 0}
+.gcard{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;padding:16px 18px;background:var(--glass);border:1px solid var(--glassB);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+html[data-theme=light] .gcard{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 10px 30px rgba(90,60,20,.06)}
+.gcard h3{margin:0;font:700 16px Sora,"Readex Pro",sans-serif}
+.gc-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.wkrow{display:flex;justify-content:space-between}
+.wd{display:grid;justify-items:center;gap:6px;font-size:11px;color:var(--mute)}
+.wd i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--pn2);color:#07080B}
+.wd.on i{background:var(--y)}html[data-theme=light] .wd.on i{color:#FBF6EC}
+.wd.today span{color:var(--ink);font-weight:700}.wd.today:not(.on) i{background:transparent;box-shadow:inset 0 0 0 2px var(--y)}
+.wd.fut i{opacity:.45}
+.yrs{display:flex;align-items:center;gap:4px;font-size:14px}
+.yrs button{width:34px;height:34px;min-height:34px;padding:0;display:grid;place-items:center;font-size:18px}
+.goal-top{display:flex;gap:18px;align-items:center}
+.ring.sm{width:112px;height:112px;flex:none}.ring.sm>div{width:94px;height:94px;background:var(--pn)}
+html[data-theme=dark] .ring.sm>div,:root:not([data-theme=light]) .ring.sm>div{background:#121319}
+.ring.sm b{font-size:30px}.ring.sm span{font-size:11px}
+.goal-txt{display:grid;gap:10px;flex:1;min-width:0}.goal-txt>b{font-size:13.5px;line-height:1.4;font-weight:600}
+.c-g{color:var(--g)}.c-o{color:var(--o)}
+.mb{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;height:58px;align-items:end}
+.mb div{display:grid;grid-template-rows:1fr auto;height:100%;gap:3px;justify-items:center}
+.mb s{align-self:end;width:100%;border-radius:4px;background:var(--pn2);text-decoration:none}.mb s.now{background:var(--y)}
+.mb span{font-size:9px;color:var(--mute)}
+.goal-ed{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--glassB);font-size:13px;color:var(--mute)}
+.goal-ed span:first-child{flex:1}.goal-ed input{width:5em;min-height:38px;text-align:center}
+.pick-empty{display:flex;gap:14px;align-items:center}.pick-empty b{display:block;font-size:15px}
+.dice{width:56px;height:56px;flex:none;border-radius:18px;display:grid;place-items:center;background:var(--pn2);color:var(--y)}
+.pick-go{width:100%;margin-top:14px;min-height:48px}
+.pick.has{background:#14110E;border-color:transparent;color:#fff;--mute:rgba(255,255,255,.72);--ink:#fff}
+.pick-bg{position:absolute;inset:-50px;z-index:-2;filter:blur(36px) saturate(1.5);opacity:.85}
+.pick-bg .cover{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none;padding:0}.pick-bg .cover *{display:none}
+.pick.has::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(7,8,11,.82),rgba(7,8,11,.35))}
+.pick-in{display:flex;gap:16px;align-items:center}.pick-in .cover{width:92px;border-radius:10px;box-shadow:0 14px 30px rgba(0,0,0,.55)}
+.pick-txt{display:grid;gap:4px;min-width:0}.pick-txt>b{font:800 20px/1.15 Sora,"Readex Pro",sans-serif;letter-spacing:-.03em}
+.pick-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pick.has .go{background:#fff;color:#07080B;border-color:#fff}.pick.has .ghost{color:#fff;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.1)}
+.pkf{margin-top:12px}.pkf summary{cursor:pointer;font-size:13px;color:var(--mute);list-style:none}.pkf summary::before{content:"⚙ "}
+.pick.has .pkf summary{color:rgba(255,255,255,.7)}
+.recs .newrec{margin:0;border:0;padding:0}
+.chrow{padding:10px 0;border-bottom:1px solid var(--glassB)}.chrow:last-of-type{border-bottom:0}
+.pbar>span{background:var(--pn2)!important;height:8px!important;border-radius:4px!important}.pbar>span>i{background:linear-gradient(90deg,var(--y),var(--gold));border-radius:4px}
+.more-stats.gcard summary{cursor:pointer;font:700 16px Sora,"Readex Pro",sans-serif}
+.rxnote{max-width:760px;margin:0 auto 10px}
+button.link{background:none;border:0;min-height:auto;padding:0;color:var(--y);font-weight:600}
+:root:not([data-theme=light]) .st-t,:root:not([data-theme=light]) .st-m,:root:not([data-theme=light]) .st-t2{color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.55)}:root:not([data-theme=light]) .st-m{color:rgba(255,255,255,.78)}
 html:not(.cloud) div:has(> span.wn):has(#w-nick){display:none}
 html:not(.cloud) .rxnote{display:none!important}
 </style>
@@ -1842,5 +1891,39 @@ function ringHero(){if($("ringHero"))return;const m=$("main");if(!m)return;const
 Object.assign(AR,{"Continue":"تابِع","Up next":"التالي","See all":"عرض الكل","day streak":"يوم متتالٍ","pages today":"صفحة اليوم","days this week":"أيام هذا الأسبوع","Picked for you":"اخترناه لك","Details":"التفاصيل","+ Want to read":"+ أريد قراءته","Ready for your next book?":"مستعد لكتابك التالي؟"});
 
 addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY>8)},{passive:true});
+/* ---------- v21: the rest of home in Cinema Glow ---------- */
+function weekStrip(){const H=habits(),ws=sets().weekStart===0?0:1,d0=new Date(TODAY);d0.setDate(d0.getDate()-((d0.getDay()-ws+7)%7));let n=0;
+  const cells=Array.from({length:7},(_,i)=>{const d=new Date(d0);d.setDate(d0.getDate()+i);const k=iso(d),h=H[k]||{},on=!!(h.r||h.l),fut=k>TODAYS;if(on)n++;
+    return `<div class="wd${on?" on":""}${k===TODAYS?" today":""}${fut?" fut":""}"><span>${esc(d.toLocaleDateString(LOC(),{weekday:"narrow"}))}</span><i>${on?'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>':""}</i></div>`}).join("");
+  return `<section class="gcard"><div class="gc-h"><h3>This week</h3><span class="small muted">${n} / 7 <span>days</span></span></div><div class="wkrow">${cells}</div></section>`}
+function pickCard(){const pk=S.pk,all=books(),pb=pk.id&&pk.id!=="none"?all.find(b=>b.id===pk.id):null,tg=genres();
+  const filt=`<details class="pkf"${pk.genre||pk.len||pk.wish?" open":""}><summary>Filters</summary><div class="tools" style="margin-top:10px"><label>Genre<select data-pk="genre">${opt(tg,pk.genre,"Any")}</select></label><label>Length<select data-pk="len">${[["","Any"],["s","Short (under 250 pages)"],["m","Medium"],["l","Long (over 450)"]].map(o=>`<option value="${o[0]}"${pk.len===o[0]?" selected":""}>${o[1]}</option>`).join("")}</select></label>
+    <label style="flex:0 1 auto;display:flex;gap:8px;align-items:center;min-height:42px"><input type="checkbox" data-pk="wish" style="width:20px;height:20px"${pk.wish?" checked":""}> Include wishlist</label></div></details>`;
+  if(pb)return `<section class="gcard pick has"><div class="pick-bg" aria-hidden="true">${cover(pb)}</div><div class="pick-in"><button class="cvbtn" data-open="${esc(pb.id)}" aria-label="${esc(T(pb))}">${cover(pb)}</button><div class="pick-txt"><span class="feat-tag">Your next read</span><b dir="auto">${esc(T(pb))}</b>${sub2(pb)}<span class="small muted" dir="auto">${esc(pb.author)}${pb.total?" · "+pb.total+" "+pb.unit:""}</span>
+    <div class="pick-act"><button class="go sm" data-startread="${esc(pb.id)}">▶ Start reading</button><button class="ghost sm" data-act="pick">Pick again</button></div></div></div>${filt}</section>`;
+  return `<section class="gcard pick"><div class="pick-empty"><div class="dice" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg></div>
+    <div><b>${pk.id==="none"?"Nothing matches those filters.":"Let us choose from your to-read list."}</b><div class="small muted">${pk.id==="none"?"Try fewer filters.":"A random pick, so you can just start."}</div></div></div><button class="go pick-go" data-act="pick">${pk.id==="none"?"Try again":"Pick a book for me"}</button>${filt}</section>`}
+V.dashboard=()=>{const all=books(),y=S.dashYear,cy=TODAY.getFullYear(),reading=all.filter(b=>status(b)==="Reading"),gi=goalInfo(y),F=finishedIn(y),ch=challenges(),nrx=newRxForMe(),sug=mySug();
+  const mf=MONTHS.map((m,i)=>({l:LANG==="ar"?String(i+1):m.slice(0,1),v:F.filter(f=>f.end.slice(5,7)==pad(i+1)).length,now:y===cy&&i===TODAY.getMonth()})),mx=Math.max(1,...mf.map(p=>p.v));
+  const gp=Math.min(100,Math.round(gi.f/Math.max(1,gi.goal)*100));
+  return `${glowStage(reading)}${nrx.length?`<a class="rxnote" href="#circle">${RXI[nrx[0].x.k]||RXI.heart}<span><b dir="auto">${esc(nameOf(nrx[0].m))}</b> <span>reacted to</span> <span dir="auto">${esc(nrx[0].r.t)}</span>${nrx.length>1?` <span class="muted">+${nrx.length-1}</span>`:""}</span></a>`:""}
+  <div class="dash">
+  ${y===cy?weekStrip():""}
+  <div class="st-head"><h3>${y} goal</h3><div class="yrs"><button type="button" data-yr="dashYear" data-d="-1" aria-label="Previous year">‹</button><b>${y}</b><button type="button" data-yr="dashYear" data-d="1" aria-label="Next year">›</button></div></div>
+  <section class="gcard goal"><div class="goal-top"><div class="ring sm" style="--p:${gp}"><div><b>${gi.f}</b><span>of ${gi.goal}</span></div></div>
+   <div class="goal-txt"><b class="${gi.ok?"c-g":"c-o"}">${esc(gi.msg)}</b><div class="mb" aria-hidden="true">${mf.map(p=>`<div><s class="${p.now?"now":""}" style="height:${Math.max(p.v?14:4,p.v/mx*100)}%"></s><span>${p.l}</span></div>`).join("")}</div></div></div>
+   <label class="goal-ed"><span>Yearly goal</span><input type="number" min="1" max="999" value="${gi.goal}" data-goal="yearGoal" aria-label="Yearly goal in books"><span>books</span></label></section>
+  <div class="st-head"><h3>Can't decide?</h3>${sug.length?`<a href="#circle"><span>Suggested for you</span>: ${sug.length}</a>`:""}</div>
+  ${pickCard()}
+  <section class="gcard recs">${recBlock()}</section>
+  <div class="st-head"><h3>${y} challenges</h3>${S.chForm?"":'<button class="link" data-act="chform">+ Add</button>'}</div>
+  <section class="gcard">${ch.length?ch.map(c=>{const v=chProgress(c,y),p=Math.min(100,v/Math.max(1,+c.target)*100);return `<div class="chrow"><div><div style="font-weight:600" dir="auto">${esc(c.name)}</div><div class="pbar"><span><i style="width:${p}%;${p>=100?"background:var(--g)":""}"></i></span><em>${v.toLocaleString()}/${(+c.target).toLocaleString()}</em></div></div><span><button class="x" data-editch="${esc(c.id)}" aria-label="Edit challenge">✎</button><button class="x" data-delch="${esc(c.id)}" aria-label="Remove challenge">×</button></span></div>`}).join(""):'<p class="small muted" style="margin:0">No challenges yet. Add one to read more classics, Arabic books or long reads.</p>'}${S.chForm?chForm():""}</section>
+  <details class="gcard more-stats" ${S.allStats?"open":""}><summary>All stats</summary>${allStats(all,y)}</details>
+  </div>`};
+/* on Home the header greets you instead of showing the logo */
+{const p0=post;post=function(){p0();const t=$("appT");if(!t)return;if(isPhone()&&S.tab==="dashboard"){const nick=(sets().nick||"").trim(),hr=new Date().getHours(),g=hr<12?"Good morning":hr<18?"Good afternoon":"Good evening";
+  t.innerHTML=`<span>${g}</span>${nick?`<span>, </span><span dir="auto">${esc(nick)}</span>`:""}`;t.classList.add("gt");if(LANG==="ar")trTree(t)}else t.classList.remove("gt")}}
+Object.assign(AR,{"This week":"هذا الأسبوع","days":"أيام","Can't decide?":"محتار؟","Let us choose from your to-read list.":"دعنا نختار من قائمة قراءاتك.","A random pick, so you can just start.":"اختيار عشوائي لتبدأ مباشرة.","Nothing matches those filters.":"لا شيء يطابق هذه المرشحات.","Try fewer filters.":"جرّب مرشحات أقل.","Filters":"المرشحات","Your next read":"قراءتك التالية","Yearly goal":"الهدف السنوي","books":"كتب","+ Add":"+ إضافة","No challenges yet. Add one to read more classics, Arabic books or long reads.":"لا تحديات بعد. أضف تحديًا لقراءة المزيد من الكلاسيكيات أو الكتب العربية أو الكتب الطويلة.","Try again":"حاول مرة أخرى"});
+
 }
 </script>
