@@ -749,7 +749,7 @@ html:not(.cloud) .rxnote{display:none!important}
 <main id="main"></main>
 <nav class="bnav" id="bnav" aria-label="Main"></nav>
 <div id="splash" aria-hidden="true"><div><img src="icon-192.png" alt="">My Book Tracker</div></div>
-<script>addEventListener("load",()=>setTimeout(()=>{const e=document.getElementById("splash");if(e){e.classList.add("out");setTimeout(()=>e.remove(),600)}},450))</script>
+<script>window.__hideSplash=()=>{const e=document.getElementById("splash");if(e&&!e.classList.contains("out")){e.classList.add("out");setTimeout(()=>e.remove(),500)}};setTimeout(window.__hideSplash,4000)</script>
 <div class="overlay" id="ov" role="dialog" aria-modal="true" hidden></div>
 <div class="tbar" id="tbar" hidden></div>
 
@@ -2014,5 +2014,8 @@ addEventListener("scroll",e=>{if(e.target.classList&&e.target.classList.contains
 new MutationObserver(updateBar).observe($("ov"),{attributes:true,attributeFilter:["hidden"]});
 /* v27: draw the add button's plus as an icon */
 {const p3=post;post=function(){p3();const a=$("addBtn");if(a&&!a.querySelector("svg")){a.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="al">'+esc(L("Add book"))+'</span>';a.setAttribute("aria-label",L("Add book"))}}}
+/* v28: first paint uses the current layout; the splash waits for your library */
+try{render()}catch(e){console.error(e)}
+{const t0=Date.now(),done=()=>{if(window.__hideSplash)window.__hideSplash()},chk=()=>{if(S.mode==="live"||Date.now()-t0>2500){setTimeout(done,Date.now()-t0<300?300:60)}else setTimeout(chk,50)};chk()}
 }
 </script>
