@@ -708,6 +708,7 @@ body[data-tab=review] .vbars s{background:linear-gradient(var(--gold),var(--y))!
 [dir=rtl] .morelist a::after{content:"‹"}
 .morelist a.on{box-shadow:inset 0 0 0 2px var(--y)}
 .morelist button{border-radius:999px!important;background:var(--glass)!important;border:1px solid var(--glassB)!important;text-align:center!important;display:flex!important;justify-content:center;align-items:center;gap:8px;min-height:48px}
+.dash .banner.nudge{margin:0;border-radius:22px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 16px}.dash .banner.nudge p{flex:1 1 220px;margin:0}
 html:not(.cloud) div:has(> span.wn):has(#w-nick){display:none}
 html:not(.cloud) .rxnote{display:none!important}
 </style>
@@ -1957,5 +1958,7 @@ Object.assign(AR,{"This week":"هذا الأسبوع","days":"أيام","Can't d
 
 /* v22: the year review glows in your favourite book's colours */
 {const p1=post;post=function(){p1();if(S.tab!=="review")return;const w=document.querySelector("#main .wrap-hero");if(!w||w.querySelector(".wh-bg"))return;const c=document.querySelector("#main .toprow .cover");if(!c)return;const d=document.createElement("div");d.className="wh-bg";d.setAttribute("aria-hidden","true");d.appendChild(c.cloneNode(true));w.prepend(d)}}
+/* v23: the sign-in suggestion lives under the stage on the new Home */
+{const vd=V.dashboard;V.dashboard=(...a)=>{const h=vd(...a),n=preview()?"":nudgeHTML();return n?h.replace('<div class="dash">','<div class="dash">'+n):h}}
 }
 </script>
