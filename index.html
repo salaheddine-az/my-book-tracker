@@ -678,6 +678,36 @@ html[data-theme=dark] .ring.sm>div,:root:not([data-theme=light]) .ring.sm>div{ba
 .rxnote{max-width:760px;margin:0 auto 10px}
 button.link{background:none;border:0;min-height:auto;padding:0;color:var(--y);font-weight:600}
 :root:not([data-theme=light]) .st-t,:root:not([data-theme=light]) .st-m,:root:not([data-theme=light]) .st-t2{color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.55)}:root:not([data-theme=light]) .st-m{color:rgba(255,255,255,.78)}
+/* ===== v22: polish for Calendar, Quotes, Review, More ===== */
+/* calendar: fewer controls, glassy days */
+@media(max-width:719px){body[data-tab=calendar] #main>.tools .yr,body[data-tab=calendar] #main>.tools label:has(#ws){display:none}}
+body[data-tab=calendar] #main>.tools .seg button{min-width:44px}
+.cal .d{background:var(--glass);border:1px solid var(--glassB);border-radius:12px}
+.cal .d.today{outline:0;box-shadow:inset 0 0 0 2px var(--y)}
+.cal .dh{color:var(--mute)}
+.ev{border-radius:6px}
+/* quotes: big glass cards, no side stripe */
+.quote,html[data-theme=light] .quote{background:var(--glass);border:1px solid var(--glassB);border-radius:24px;padding:22px 20px 16px;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.quote blockquote,html[data-theme=light] .quote blockquote{color:var(--ink);font:400 17px/1.6 Sora,"Readex Pro",sans-serif;letter-spacing:-.01em}
+html[lang=ar] .quote blockquote{font-family:"Readex Pro",Sora,sans-serif}
+.qmark{color:var(--y);font:800 54px/0.6 Sora,serif;opacity:.9}
+.qcard{padding-top:30px}
+/* year in review: lit by your favourite book */
+.wrap-hero{background:#0E0F14!important;border-radius:28px;isolation:isolate}
+.wrap-hero::before{display:none}
+.wh-bg{position:absolute!important;inset:-60px;z-index:-1;filter:blur(50px) saturate(1.6);opacity:.7;pointer-events:none}
+.wh-bg .cover{width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none;padding:0}.wh-bg .cover *{display:none}
+.wrap-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(rgba(7,8,11,.35),rgba(7,8,11,.75))}
+.wrap-hero .small{color:#FF8A66!important;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.wh-figs>div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:12px 14px}
+body[data-tab=review] .vbars s{background:linear-gradient(var(--gold),var(--y))!important;border-radius:6px 6px 3px 3px}
+/* More sheet: glass rows with chevrons, language and theme side by side */
+.morelist{grid-template-columns:1fr 1fr}
+.morelist a{grid-column:1/-1;display:flex!important;align-items:center;justify-content:space-between;background:var(--glass)!important;border:1px solid var(--glassB)!important;border-radius:18px!important;min-height:52px;box-sizing:border-box}
+.morelist a::after{content:"›";font-size:22px;color:var(--mute);line-height:1}
+[dir=rtl] .morelist a::after{content:"‹"}
+.morelist a.on{box-shadow:inset 0 0 0 2px var(--y)}
+.morelist button{border-radius:999px!important;background:var(--glass)!important;border:1px solid var(--glassB)!important;text-align:center!important;display:flex!important;justify-content:center;align-items:center;gap:8px;min-height:48px}
 html:not(.cloud) div:has(> span.wn):has(#w-nick){display:none}
 html:not(.cloud) .rxnote{display:none!important}
 </style>
@@ -1925,5 +1955,7 @@ V.dashboard=()=>{const all=books(),y=S.dashYear,cy=TODAY.getFullYear(),reading=a
   t.innerHTML=`<span>${g}</span>${nick?`<span>, </span><span dir="auto">${esc(nick)}</span>`:""}`;t.classList.add("gt");if(LANG==="ar")trTree(t)}else t.classList.remove("gt")}}
 Object.assign(AR,{"This week":"هذا الأسبوع","days":"أيام","Can't decide?":"محتار؟","Let us choose from your to-read list.":"دعنا نختار من قائمة قراءاتك.","A random pick, so you can just start.":"اختيار عشوائي لتبدأ مباشرة.","Nothing matches those filters.":"لا شيء يطابق هذه المرشحات.","Try fewer filters.":"جرّب مرشحات أقل.","Filters":"المرشحات","Your next read":"قراءتك التالية","Yearly goal":"الهدف السنوي","books":"كتب","+ Add":"+ إضافة","No challenges yet. Add one to read more classics, Arabic books or long reads.":"لا تحديات بعد. أضف تحديًا لقراءة المزيد من الكلاسيكيات أو الكتب العربية أو الكتب الطويلة.","Try again":"حاول مرة أخرى"});
 
+/* v22: the year review glows in your favourite book's colours */
+{const p1=post;post=function(){p1();if(S.tab!=="review")return;const w=document.querySelector("#main .wrap-hero");if(!w||w.querySelector(".wh-bg"))return;const c=document.querySelector("#main .toprow .cover");if(!c)return;const d=document.createElement("div");d.className="wh-bg";d.setAttribute("aria-hidden","true");d.appendChild(c.cloneNode(true));w.prepend(d)}}
 }
 </script>
