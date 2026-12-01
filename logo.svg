@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="My Book Tracker">
+  <rect width="512" height="512" rx="116" fill="#0D1015"/><rect width="512" height="512" rx="116" fill="url(#glow)"/><defs>
+    <radialGradient id="glow" cx="50%" cy="60%" r="55%"><stop offset="0" stop-color="#F5B544" stop-opacity=".24"/><stop offset="1" stop-color="#F5B544" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E59A26"/><stop offset="1" stop-color="#F5B544"/></linearGradient>
+    <linearGradient id="pr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFD683"/><stop offset="1" stop-color="#F5B544"/></linearGradient>
+    <mask id="moon"><rect width="512" height="512" fill="#000"/><circle cx="256" cy="148" r="66" fill="#fff"/><circle cx="287" cy="123" r="59" fill="#000"/></mask>
+  </defs>
+  <rect width="512" height="512" fill="#ECEAE4" mask="url(#moon)"/>
+  <path d="M246 408 C200 372 140 362 80 374 V226 C140 214 200 226 246 262 Z" fill="url(#pl)"/>
+  <path d="M266 408 C312 372 372 362 432 374 V226 C372 214 312 226 266 262 Z" fill="url(#pr)"/>
+  <path d="M80 374 C140 362 200 372 246 408 V422 C200 388 140 380 80 390 Z" fill="#B0720F"/>
+  <path d="M432 374 C372 362 312 372 266 408 V422 C312 388 372 380 432 390 Z" fill="#C4851B"/>
+  <g fill="none" stroke="#B0720F" stroke-opacity=".38" stroke-width="5" stroke-linecap="round"><path d="M112 262 C150 256 190 262 220 280"/><path d="M112 300 C150 294 190 300 220 318"/><path d="M400 262 C362 256 322 262 292 280"/><path d="M400 300 C362 294 322 300 292 318"/></g>
+  <circle cx="366" cy="182" r="8" fill="#ECEAE4" opacity=".85"/><circle cx="152" cy="168" r="6" fill="#ECEAE4" opacity=".6"/></svg>
