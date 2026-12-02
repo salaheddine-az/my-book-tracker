@@ -738,6 +738,11 @@ html[data-theme=light] .modal.det>button.x.close{color:#1F1A15;background:rgba(2
  html[data-theme=light] #addBtn,html[data-theme=light] #themeBtn{background:rgba(255,252,246,.72)!important;border-color:rgba(70,45,20,.14)!important;color:#1F1A15!important}
  #addBtn .al{display:none}}
 @media(min-width:720px){#addBtn{display:inline-flex;align-items:center;gap:8px}}
+/* v29: the top edge always matches the status bar, so they read as one surface */
+#seam{position:fixed;left:0;right:0;top:0;height:calc(64px + env(safe-area-inset-top,0px));z-index:4;pointer-events:none;
+ background:linear-gradient(var(--bar,var(--bg)) 0,var(--bar,var(--bg)) env(safe-area-inset-top,0px),color-mix(in srgb,var(--bar,var(--bg)) 55%,transparent) calc(18px + env(safe-area-inset-top,0px)),transparent 100%);transition:background .35s}
+@media(min-width:720px){#seam{display:none}}
+.fdesc summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;background:var(--glass);border:1px solid var(--glassB);font-size:13px;color:var(--mute)}.fdesc summary::-webkit-details-marker{display:none}.fdesc[open] summary{margin-bottom:10px}
 html:not(.cloud) div:has(> span.wn):has(#w-nick){display:none}
 html:not(.cloud) .rxnote{display:none!important}
 </style>
@@ -1513,14 +1518,14 @@ function aboutHTML(ci,id){const c=CAT&&CAT[ci];if(!c)return "";const xc=XCH[Math
   if(pg)stats.push([hrs(pg).replace(/^about /,"~").replace(" hours","h").replace(" hour","h"),"to read"]);
   if(x&&x[3]>1)stats.push([kfmt(x[3]),"editions"]);
   const langs=x?x[5]||0:0,hasAr=x&&(x[6]&1),subs=x?x[7]||[]:[];
-  const d=dc?dc[ci%250]:null;
+  const d=dc?dc[ci%250]:null,foreign=!!(d&&c.ar&&!c.en&&!/[\u0600-\u06FF]/.test(d.slice(0,300)));
   return `<section class="about" id="${id}">
    ${stats.length?`<div class="statrow">${stats.map(s=>`<div><b>${esc(s[0])}</b><span>${s[1]}</span></div>`).join("")}</div>`:(xc?"":'<div class="statrow">'+'<div class="sk" style="height:58px"></div>'.repeat(4)+'</div>')}
    ${hasAr||langs>1?`<div class="small muted" style="margin-top:8px">${hasAr?'<span class="chip s-Completed">Arabic edition exists</span> ':""}${langs>1?`<span>Published in ${langs} languages</span>`:""}</div>`:""}
    ${subs.length?`<div class="subs">${subs.map(t=>`<span class="tag" dir="auto">${esc(t)}</span>`).join("")}</div>`:""}
    <h4 class="cvh">Description</h4>
-   ${d?(d.length>420?`<div class="desc clamp" dir="auto"><p>${esc(d)}</p></div><button class="link small" data-act="descmore">Read more</button>`:`<div class="desc" dir="auto"><p>${esc(d)}</p></div>`):(dc?'<p class="small muted">No description available for this book.</p>':'<div class="skl sk" style="width:90%"></div><div class="skl sk" style="width:80%"></div><div class="skl sk" style="width:60%"></div>')}
-   ${d?'<p class="small muted" style="margin:6px 0 0">From the publisher, via Open Library.</p>':""}
+   ${foreign?`<details class="fdesc"><summary>Show description (English)</summary><div class="desc" dir="ltr" lang="en"><p>${esc(d)}</p></div><p class="small muted" style="margin:6px 0 0">From the publisher, via Open Library.</p></details>`:d?(d.length>420?`<div class="desc clamp" dir="auto"><p>${esc(d)}</p></div><button class="link small" data-act="descmore">Read more</button>`:`<div class="desc" dir="auto"><p>${esc(d)}</p></div>`):(dc?'<p class="small muted">No description available for this book.</p>':'<div class="skl sk" style="width:90%"></div><div class="skl sk" style="width:80%"></div><div class="skl sk" style="width:60%"></div>')}
+   ${d&&!foreign?'<p class="small muted" style="margin:6px 0 0">From the publisher, via Open Library.</p>':""}
   </section>`}
 const CATOF={};
 function catOf(b){if(b.cat!=null&&CAT&&CAT[b.cat])return b.cat;if(!CAT)return null;const k=b.id+"|"+(b.title||"")+"|"+(b.titleAr||"")+"|"+(b.author||"");if(k in CATOF)return CATOF[k];
@@ -1899,7 +1904,7 @@ document.addEventListener("click",async e=>{const a=e.target.closest("[data-act=
 /* home-screen shortcuts: #add and #scan open straight into adding a book */
 {const h0=location.hash.slice(1);if(h0==="add"||h0==="scan"){history.replaceState(null,"",location.pathname+location.search);
   const go=()=>{if(!$("ov").hidden){setTimeout(go,800);return}$("addBtn").click();if(h0==="scan"&&canScan())setTimeout(()=>openScanner(),350)};setTimeout(go,1400)}}
-Object.assign(AR,{"Share your finished book?":"هل تشارك كتابك المنتهي؟","Share":"مشاركة","Couldn't make the image.":"تعذّر إنشاء الصورة."});
+Object.assign(AR,{"Show description (English)":"عرض الوصف (بالإنجليزية)","Share your finished book?":"هل تشارك كتابك المنتهي؟","Share":"مشاركة","Couldn't make the image.":"تعذّر إنشاء الصورة."});
 
 /* ---------- v20: Cinema Glow layouts (home stage, page titles, featured pick, streak ring) ---------- */
 const isPhone=()=>innerWidth<720;
@@ -2003,11 +2008,13 @@ async function coverColor(b){const k=b.id+"|"+(b.cover||"")+"|"+(b.coverData?b.c
 function barMix(c,light){return light?rgbHex(c.map((v,i)=>Math.min(255,v*1.2)*.55+[244,238,227][i]*.45)):rgbHex(c.map((v,i)=>v*.62+[7,8,11][i]*.38))}
 let barT=null;
 function updateBar(){clearTimeout(barT);barT=setTimeout(async()=>{const m=document.querySelector('meta[name=theme-color]');if(!m)return;const light=THEME==="light";let col=light?"#F4EEE3":"#07080B";
-  if(!$("ov").hidden)col=light?"#B5AD9F":"#040507";
-  else if(S.tab==="dashboard"&&scrollY<60){const bg=document.querySelector(".stage-bg:not(.none)"),reading=books().filter(b=>status(b)==="Reading"),b=reading[+(bg&&bg.dataset.i||0)]||reading[0];
+  if(S.tab==="dashboard"&&scrollY<60){const bg=document.querySelector(".stage-bg:not(.none)"),reading=books().filter(b=>status(b)==="Reading"),b=reading[+(bg&&bg.dataset.i||0)]||reading[0];
     if(b){const c=await coverColor(b);if(c)col=barMix(c,light)}}
   else if(scrollY>8)col=light?"#F1EADE":"#0A0B0E";
-  if(m.content!==col)m.content=col},60)}
+  document.documentElement.style.setProperty("--bar",col);
+  if(!$("ov").hidden){const c=hexRgb(col);col=light?rgbHex(c.map((v,i)=>v*.68+[40,32,20][i]*.32)):rgbHex(c.map((v,i)=>v*.34+[5,7,10][i]*.66))}
+  if(m.content!==col)m.content=col},40)}
+{const sm=document.createElement("div");sm.id="seam";sm.setAttribute("aria-hidden","true");document.body.appendChild(sm)}
 {const p2=post;post=function(){p2();updateBar()}}
 addEventListener("scroll",()=>{const s=scrollY>60;if(s!==updateBar._s){updateBar._s=s;updateBar()}},{passive:true});
 addEventListener("scroll",e=>{if(e.target.classList&&e.target.classList.contains("st-track"))updateBar()},true);
