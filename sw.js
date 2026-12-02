@@ -1,12 +1,13 @@
 /* Offline support: the app shell is stored at install; covers and book details are kept as they are viewed. */
-const V = "bt-v15";
+const V = "bt-v16";
+const MEDIA = "bt-media-2";
 const SHELL = ["./", "index.html", "pwa-runtime.js", "manifest.json", "catalog.json", "fonts/fonts.css",
   "favicon.svg", "favicon-32.png", "icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png", "logo.svg", "zxing.min.js", "fb.js", "firebase-config.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== "bt-media").map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== MEDIA).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 function blobFromIdb(id) {
   return new Promise(res => {
@@ -35,7 +36,7 @@ self.addEventListener("fetch", e => {
   }
   const media = /\/(covers|e|d|fonts)\//.test(u.pathname);
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {
-    if (r.ok) { const c = r.clone(); caches.open(media ? "bt-media" : V).then(x => x.put(e.request, c)); }
+    if (r.ok) { const c = r.clone(); caches.open(media ? MEDIA : V).then(x => x.put(e.request, c)); }
     return r;
   })));
 });
