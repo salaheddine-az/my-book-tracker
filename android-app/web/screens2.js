@@ -7,31 +7,65 @@ SCREENS.library = arg => {
   const shelves = allShelves(), cur = arg || "all", sh = shelves.find(s => s.id === cur);
   let list = cur === "all" ? DB.books.slice() : sh ? shelfBooks(sh) : DB.books.slice();
   list.sort((a, b) => (a.status === "reading" ? -1 : 0) - (b.status === "reading" ? -1 : 0) || (b.touched || 0) - (a.touched || 0));
-  if (cur === "want") list.sort((a, b) => (a.added || 0) - (b.added || 0));
+  const dragOK = cur === "want" && UI.libView === "list" && list.length > 1;
+  if (cur === "want") list.sort(wantOrder);
   const chip = (id, label, n, color) => `<a class="chip ${cur === id ? "on" : ""}" href="#library/${id}" data-shelf="${id}">${color ? `<i class="dot" style="background:${color}"></i>` : ""}<span dir="auto">${esc(t(label))}</span> <span class="n">${num(n)}</span></a>`;
-  const row = b => `<div class="lrow" data-id="${b.id}"><div class="lact"><button data-st="finished" data-b="${b.id}" class="fin">${ico("check", 20, 2.6)}<span>${t("Finished")}</span></button><button data-st="${b.status === "reading" ? "want" : "reading"}" data-b="${b.id}" class="rd">${b.status === "reading" ? ico("lib", 20) : ico("play", 20)}<span>${t(b.status === "reading" ? "Want to read" : "Reading")}</span></button></div>
-    <button class="lmain" data-open="${b.id}">${coverHTML(b, "sm")}<span class="ltxt"><b dir="auto">${esc(b.title)}</b><span class="mut" dir="auto">${esc(b.author)}${statusLine(b)}</span>${b.status === "reading" ? `<span class="bar sm"><i style="width:${pct(b)}%"></i></span>` : b.rating ? `<span class="rt">${starsText(b.rating)}</span>` : ""}</span>${b.status === "reading" ? `<span class="mut">${Math.round(pct(b))}%</span>` : ""}</button></div>`;
+  const row = b => `<div class="lrow${dragOK ? " dr" : ""}" data-id="${b.id}"><div class="lact"><button data-st="finished" data-b="${b.id}" class="fin">${ico("check", 20, 2.6)}<span>${t("Finished")}</span></button><button data-st="${b.status === "reading" ? "want" : "reading"}" data-b="${b.id}" class="rd">${b.status === "reading" ? ico("lib", 20) : ico("play", 20)}<span>${t(b.status === "reading" ? "Want to read" : "Reading")}</span></button></div>
+    <button class="lmain" data-open="${b.id}">${coverHTML(b, "sm")}<span class="ltxt"><b dir="auto">${esc(b.title)}</b><span class="mut" dir="auto">${esc(b.author)}${statusLine(b)}</span>${b.status === "reading" ? `<span class="bar sm"><i style="width:${pct(b)}%"></i></span>` : b.rating ? `<span class="rt">${starsText(b.rating)}</span>` : ""}</span>${b.status === "reading" ? `<span class="mut">${Math.round(pct(b))}%</span>` : ""}${dragOK ? `<span class="handle" aria-label="${t("Drag to reorder")}">≡</span>` : ""}</button></div>`;
   const tile = b => `<button class="tile" data-open="${b.id}">${coverHTML(b)}${b.status === "reading" ? `<span class="bar sm"><i style="width:${pct(b)}%"></i></span>` : b.rating ? `<span class="rt">${starsText(b.rating)}</span>` : `<span class="tag">${t(stLabel(b.status))}</span>`}<b dir="auto">${esc(b.title)}</b></button>`;
   return `<section class="screen lib">${statusBar()}<div class="tint" aria-hidden="true"></div>
     <header class="top"><h1>${t("Library")}</h1><div class="segi"><button aria-label="${t("Grid view")}" class="${UI.libView === "grid" ? "on" : ""}" data-view="grid">${ico("grid", 18)}</button><button aria-label="${t("List view")}" class="${UI.libView === "list" ? "on" : ""}" data-view="list">${ico("list", 18)}</button></div></header>
     <a class="searchbar" href="#search">${ico("search", 18)}<span>${tf("Search your books and millions more")}</span></a>
     <div class="hscroll chips" id="shelfchips">${chip("all", "All", DB.books.length)}${shelves.map(s => chip(s.id, s.name, shelfBooks(s).length, s.builtin ? "" : s.color)).join("")}<a class="chip dash" href="#shelves">+ ${t("Shelf")}</a></div>
     ${list.length ? (UI.libView === "grid" ? `<div class="grid3">${list.map(tile).join("")}</div>` : `<div class="lrows">${list.map(row).join("")}</div>`) : `<div class="empty">${ico("lib", 40, 1.5)}<p>${t(cur === "all" ? "No books yet." : "This shelf is empty.")}</p><a class="btn pri" href="#search">${t("Find a book")}</a></div>`}
-    <p class="hint">${t("Swipe a book left for quick actions · long-press a shelf to edit it")}</p>
+    <p class="hint">${dragOK ? t("Drag ≡ to put your list in the order you want to read it") : t("Swipe a book left for quick actions · long-press a shelf to edit it")}</p>
   </section>`;
 };
 SCREENS.library.after = () => {
   document.querySelectorAll("[data-view]").forEach(x => x.onclick = () => { UI.libView = x.dataset.view; localStorage.setItem("bt2-libview", UI.libView); hap(); render(); });
   document.querySelectorAll(".lrow").forEach(swipeRow);
+  const lr = $(".lrows"); if (lr && lr.querySelector(".handle")) dragRows(lr);
   document.querySelectorAll("[data-st]").forEach(x => x.onclick = e => { e.stopPropagation(); const b = book(x.dataset.b), st = x.dataset.st; if (!b) return; hap("success");
     if (st === "finished") openFinish(b.id); else { b.status = st; if (st === "reading" && !b.started) b.started = today(); upsertBook(b); render(); toast(t(st === "reading" ? "Moved to Reading" : "Moved to Want to read")); } });
 };
+/* drag ≡ to reorder the want-to-read list */
+function dragRows(list) {
+  let drag = null;
+  list.addEventListener("click", e => { if (e.target.closest(".handle")) { e.stopPropagation(); e.preventDefault(); } }, true);
+  list.addEventListener("pointerdown", e => { const h = e.target.closest(".handle"); if (!h) return; e.preventDefault(); const row = h.closest(".lrow"); drag = { row, y: e.clientY }; row.classList.add("dragging"); try { h.setPointerCapture(e.pointerId); } catch (er) {} hap("long"); });
+  list.addEventListener("pointermove", e => { if (!drag) return; const dy = e.clientY - drag.y; drag.row.style.transform = `translateY(${dy}px)`;
+    const rows = [...list.querySelectorAll(".lrow")], i = rows.indexOf(drag.row), h = drag.row.offsetHeight;
+    if (dy > h * .55 && rows[i + 1]) { rows[i + 1].after(drag.row); drag.y += rows[i + 1].offsetHeight; drag.row.style.transform = `translateY(${e.clientY - drag.y}px)`; hap(); }
+    else if (dy < -h * .55 && rows[i - 1]) { rows[i - 1].before(drag.row); drag.y -= rows[i - 1].offsetHeight; drag.row.style.transform = `translateY(${e.clientY - drag.y}px)`; hap(); } });
+  const end = () => { if (!drag) return; drag.row.style.transform = ""; drag.row.classList.remove("dragging");
+    [...list.querySelectorAll(".lrow")].forEach((r, i) => { const b = book(r.dataset.id); if (b) b.q = i; }); saveDB(); pushNative(); drag = null; };
+  list.addEventListener("pointerup", end); list.addEventListener("pointercancel", end);
+}
+function sesRow(s) {
+  const audio = sesKind(s) === "audio", d = Math.max(0, (+s.to || 0) - (+s.from || 0)), pctU = s.unit === "percent";
+  const what = audio ? (d ? tf("{0} min listened", num(d)) : t("Listened")) : d ? (pctU ? tf("+{0}%", num(d)) : tf("{0} pages", num(d))) : t("Read");
+  return `<button class="srow" data-ses="${s.id}"><span class="sk ${audio ? "au" : ""}">${ico(audio ? "head" : "book", 16)}</span><span class="grow"><b>${fmtDate(s.date + "T00:00", { weekday: "short", day: "numeric", month: "short" })}</b><span class="mut">${what}${s.min && !(audio && d === +s.min) ? " · " + tf("{0} min", num(s.min)) : ""}</span></span><span class="chev">›</span></button>`;
+}
+function editSession(id) {
+  const s = DB.sessions.find(x => x.id === id); if (!s) return; let kind = sesKind(s);
+  const lab = () => kind === "audio" ? [t("Started at minute"), t("Ended at minute")] : s.unit === "percent" ? [t("From %"), t("To %")] : [t("From page"), t("To page")];
+  const el = openSheet(`<h3 class="sh-t">${t("Edit session")}</h3>
+    <div class="seg kind"><button data-k="read" class="${kind === "read" ? "on" : ""}">${ico("book", 16)}<span>${t("Reading")}</span></button><button data-k="audio" class="${kind === "audio" ? "on" : ""}">${ico("head", 16)}<span>${t("Audiobook")}</span></button></div>
+    <div class="row2"><label class="fld grow"><span>${t("Date")}</span><input id="sD" type="date" value="${s.date}" max="${today()}"></label><label class="fld grow"><span>${t("Minutes")}</span><input id="sM" type="number" inputmode="numeric" min="0" value="${+s.min || 0}"></label></div>
+    <div class="row2"><label class="fld grow"><span id="lF">${lab()[0]}</span><input id="sF" type="number" inputmode="numeric" min="0" value="${+s.from || 0}"></label><label class="fld grow"><span id="lT">${lab()[1]}</span><input id="sT" type="number" inputmode="numeric" min="0" value="${+s.to || 0}"></label></div>
+    <button class="btn pri big full" id="sSave">${t("Save")}</button><button class="btn txt red full" id="sDel">${t("Delete session")}</button>`);
+  el.querySelectorAll("[data-k]").forEach(x => x.onclick = () => { kind = x.dataset.k; el.querySelectorAll("[data-k]").forEach(y => y.classList.toggle("on", y === x)); el.querySelector("#lF").textContent = lab()[0]; el.querySelector("#lT").textContent = lab()[1]; hap(); });
+  el.querySelector("#sSave").onclick = () => { s.date = el.querySelector("#sD").value || s.date; s.min = Math.max(0, +el.querySelector("#sM").value || 0); s.from = Math.max(0, +el.querySelector("#sF").value || 0); s.to = Math.max(0, +el.querySelector("#sT").value || 0);
+    s.kind = kind; if (kind === "audio") s.unit = "minutes"; else if (s.unit === "minutes") s.unit = "pages"; DB.days[s.date] = DB.days[s.date] || 1; saveDB(); closeSheet(); hap("success"); toast(t("Saved")); render(); };
+  el.querySelector("#sDel").onclick = () => { if (!confirm(t("Delete this session?"))) return; DB.sessions = DB.sessions.filter(x => x.id !== id);
+    if (!DB.sessions.some(x => x.date === s.date)) delete DB.days[s.date]; saveDB(); closeSheet(); hap(); toast(t("Session deleted")); render(); };
+}
 const stLabel = s => ({ reading: "Reading", want: "Want to read", finished: "Finished", dnf: "Did not finish" })[s] || s;
 const statusLine = b => b.status === "finished" && b.finished ? " · " + tf("Finished {0}", fmtDate(b.finished + "T00:00", { month: "short", year: "numeric" })) : b.status === "want" ? " · " + t("Want to read") : b.status === "dnf" ? " · " + t("Did not finish") : "";
 const starsText = r => "★".repeat(Math.floor(r)) + (r % 1 ? "½" : "");
 function swipeRow(row) {
   const main = row.querySelector(".lmain"); let st = null; const W = 192, rtl = document.dir === "rtl";
-  row.addEventListener("touchstart", e => { st = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: row.classList.contains("open") ? (rtl ? W : -W) : 0, base: row.classList.contains("open") ? (rtl ? W : -W) : 0, lock: null }; }, { passive: true });
+  row.addEventListener("touchstart", e => { if (e.target.closest(".handle")) { st = null; return; } st = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: row.classList.contains("open") ? (rtl ? W : -W) : 0, base: row.classList.contains("open") ? (rtl ? W : -W) : 0, lock: null }; }, { passive: true });
   row.addEventListener("touchmove", e => { if (!st) return; const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
     if (st.lock === null) st.lock = Math.abs(dx) > Math.abs(dy) + 4 ? "x" : Math.abs(dy) > 6 ? "y" : null; if (st.lock !== "x") return;
     let v = st.base + dx; v = rtl ? Math.max(0, Math.min(W + 30, v)) : Math.min(0, Math.max(-W - 30, v)); st.dx = v; main.style.transition = "none"; main.style.transform = `translateX(${v}px)`; if (e.cancelable) e.preventDefault(); }, { passive: false });
@@ -175,7 +209,7 @@ SCREENS.book = id => {
   const pin = b.status === "reading" ? `<div class="card pin"><div class="grow"><span><b>${progressText(b)}</b>${eta ? ` <span class="mut">· ${tf("finish ~{0}", fmtDate(eta.date))}</span>` : ""}</span><span class="bar"><i style="width:${pct(b)}%"></i></span></div><button class="btn pri" data-update="${b.id}">${t("Update")}</button></div>`
     : b.status === "want" ? `<div class="row2 pad"><button class="btn pri big grow" data-startb="${b.id}">${ico("play", 16)}<span>${t("Start reading")}</span></button></div>`
     : b.status === "finished" ? `<div class="card pin"><div class="grow"><b>${t("Finished")}${b.finished ? " · " + fmtDate(b.finished + "T00:00", { day: "numeric", month: "short", year: "numeric" }) : ""}</b>${b.review ? `<span class="mut" dir="auto">“${esc(b.review)}”</span>` : ""}</div><button class="btn glass" data-reread="${b.id}">${t("Read again")}</button></div>` : "";
-  const stats = [[b.pages ? num(b.pages) : "–", b.unit === "minutes" ? "minutes" : "pages"], [b.pages ? hoursText(b.unit === "minutes" ? (+b.pages / 60) : (+b.pages / 45)).replace(/ left$/, "").replace(/^~/, "~") : "–", "to read"], [b.genres && b.genres[0] ? esc(b.genres[0].split(/[\/,]/)[0]).slice(0, 14) : "–", "genre"], [mins ? (mins >= 60 ? Math.floor(mins / 60) + "h " + pad(mins % 60) : mins + " min") : "–", "you've read"]];
+  const stats = [[tot(b) ? num(tot(b)) : "–", b.unit === "minutes" ? "minutes" : "pages"], [tot(b) ? hoursText(b.unit === "minutes" ? (tot(b) / 60) : (tot(b) / 45)).replace(/ left$/, "").replace(/^~/, "~") : "–", "to read"], [b.genres && b.genres[0] ? esc(b.genres[0].split(/[\/,]/)[0]).slice(0, 14) : "–", "genre"], [mins ? (mins >= 60 ? Math.floor(mins / 60) + "h " + pad(mins % 60) : mins + " min") : "–", "you've read"]];
   const notes = (b.quotes || []).map(q => `<figure class="qcard"><blockquote dir="auto">${esc(q.t)}</blockquote>${q.note ? `<p class="mut" dir="auto">${esc(q.note)}</p>` : ""}<figcaption>${q.p ? tf("Page {0}", esc(q.p)) + " · " : ""}${q.d ? fmtDate(q.d + "T00:00") : ""}<button class="txt red" data-delq="${q.id}">${t("Delete")}</button></figcaption></figure>`).join("");
   return `<section class="screen detail"><div class="glow" aria-hidden="true">${coverHTML(b)}</div>${statusBar()}
     <header class="top"><button class="round dark" onclick="history.length>1?history.back():go('library')" aria-label="${t("Back")}">${ico("back", 20, 2.4)}</button><button class="round dark" id="moreB" aria-label="${t("More actions")}">${ico("more", 20)}</button></header>
@@ -187,12 +221,13 @@ SCREENS.book = id => {
       ${(b.moods || []).length ? `<div class="chips wrap pad">${b.moods.map(m => `<span class="chip sm">${t(m)}</span>`).join("")}</div>` : ""}
       <div class="pad"><p class="desc" id="bdesc" dir="${dirOf(b.desc)}">${esc(b.desc) || `<span class="mut">${t("Loading the description…")}</span>`}</p></div>`
     : tab === "notes" ? `<div class="pad"><div class="row2"><button class="btn glass grow" id="capQ2">${ico("cam", 18)}<span>${t("Capture from page")}</span></button><button class="btn glass grow" id="typeQ">${t("Type a quote")}</button></div>${notes || `<p class="mut c">${t("No quotes yet.")}</p>`}</div>`
-    : `<div class="pad">${ses.length ? ses.map(s => `<div class="srow"><b>${fmtDate(s.date + "T00:00", { weekday: "short", day: "numeric", month: "short" })}</b><span class="mut">${s.to > s.from ? tf("{0} pages", num(s.to - s.from)) : ""}${s.min ? " · " + tf("{0} min", num(s.min)) : ""}</span></div>`).join("") : `<p class="mut c">${t("Reading sessions you time will show here.")}</p>`}</div>`}
+    : `<div class="pad">${ses.length ? ses.map(s => sesRow(s)).join("") : `<p class="mut c">${t("Reading sessions you time will show here.")}</p>`}</div>`}
   </section>`;
 };
 SCREENS.book.after = id => {
   const b = book(id); if (!b) return;
   document.querySelectorAll("[data-tab]").forEach(x => x.onclick = () => { UI.tab = x.dataset.tab; hap(); render(); });
+  document.querySelectorAll("[data-ses]").forEach(x => x.onclick = () => editSession(x.dataset.ses));
   const st = document.querySelector("[data-startb]"); if (st) st.onclick = () => { startReading(b); hap("success"); render(); };
   const rr = document.querySelector("[data-reread]"); if (rr) rr.onclick = () => { b.status = "reading"; b.cur = 0; b.started = today(); b.finished = ""; upsertBook(b); render(); };
   $("#edB").onclick = () => openEditions(b);
@@ -219,10 +254,10 @@ function editBook(b, pre = {}) {
   const isNew = !b; b = b || newBook(pre);
   const el = openSheet(`<h3 class="sh-t">${t(isNew ? "Add a book yourself" : "Edit details")}</h3>
     <label class="fld"><span>${t("Title")}</span><input id="eT" dir="auto" value="${esc(b.title)}"></label><label class="fld"><span>${t("Author")}</span><input id="eA" dir="auto" value="${esc(b.author)}"></label>
-    <div class="row2"><label class="fld grow"><span>${t(b.unit === "minutes" ? "Total minutes" : "Pages")}</span><input id="eP" type="number" inputmode="numeric" value="${+b.pages || ""}"></label><label class="fld grow"><span>${t("Year")}</span><input id="eY" inputmode="numeric" value="${esc(b.year)}"></label></div>
+    <div class="row2"><label class="fld grow"><span>${t(b.unit === "minutes" ? "Total minutes" : "Pages")}</span><input id="eP" type="number" inputmode="numeric" value="${(b.unit === "minutes" ? +b.audioMin : +b.pages) || ""}"></label><label class="fld grow"><span>${t("Year")}</span><input id="eY" inputmode="numeric" value="${esc(b.year)}"></label></div>
     <label class="fld"><span>${t("Cover photo")}</span><input id="eC" type="file" accept="image/*"></label>
     ${isNew ? `<div class="grid3b"><button class="btn pri" data-as="reading">${t("Reading now")}</button><button class="btn glass" data-as="want">${t("Want to read")}</button><button class="btn glass" data-as="finished">${t("Finished")}</button></div>` : `<button class="btn pri big full" id="eSave">${t("Save")}</button>`}`, { cls: "tall" });
-  const save = async st => { b.title = el.querySelector("#eT").value.trim(); if (!b.title) return toast(t("Add a title")); b.author = el.querySelector("#eA").value.trim(); b.pages = +el.querySelector("#eP").value || 0; b.year = el.querySelector("#eY").value.trim();
+  const save = async st => { b.title = el.querySelector("#eT").value.trim(); if (!b.title) return toast(t("Add a title")); b.author = el.querySelector("#eA").value.trim(); if (b.unit === "minutes") b.audioMin = +el.querySelector("#eP").value || 0; else b.pages = +el.querySelector("#eP").value || 0; b.year = el.querySelector("#eY").value.trim();
     const f = el.querySelector("#eC").files[0]; if (f) { const id = await saveCoverBlob(await shrink(f)); if (id) b.cover = id; }
     if (st) { b.status = st === "finished" ? "want" : st; if (st === "reading") b.started = today(); }
     upsertBook(b); closeSheet(); hap("success"); if (st === "finished") openFinish(b.id); else if (isNew) { toast(tf("Added: {0}", b.title)); go("book/" + b.id); } else render(); };

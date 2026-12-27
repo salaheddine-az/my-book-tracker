@@ -20,6 +20,7 @@ function loadDB() {
   DB.settings = { ...DEFAULT_SETTINGS, ...DB.settings, reminder: { ...DEFAULT_SETTINGS.reminder, ...(DB.settings.reminder || {}) } };
   if (!Array.isArray(DB.order)) DB.order = ["reading", "want", "finished"];
   DB.shelves.forEach(s => { if (!DB.order.includes(s.id)) DB.order.push(s.id); });
+  DB.books.forEach(b => { if (b.unit === "minutes" && b.audioMin == null) b.audioMin = +b.pages || 0; });
 }
 let saveTimer = null;
 function saveDB(now) {
@@ -31,8 +32,16 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveD
 
 /* ---------- books ---------- */
 const book = id => DB.books.find(b => b.id === id);
+const wantOrder = (a, b) => (a.q ?? a.added ?? 0) - (b.q ?? b.added ?? 0);
 const reading = () => DB.books.filter(b => b.status === "reading").sort((a, b) => (b.touched || 0) - (a.touched || 0));
-const pct = b => b.unit === "percent" ? Math.min(100, +b.cur || 0) : (+b.pages > 0 ? Math.min(100, (+b.cur || 0) / b.pages * 100) : 0);
+const tot = b => b.unit === "minutes" ? +b.audioMin || 0 : +b.pages || 0;
+const sesKind = s => s.kind || (s.unit === "minutes" ? "audio" : "read");
+/* switch how a book is tracked, keeping how far you are */
+function switchUnit(b, u) {
+  if (u === b.unit) return; const p = pct(b); if (u === "minutes" && b.unit !== "minutes") b.printUnit = b.unit;
+  b.unit = u; b.cur = u === "percent" ? Math.round(p) : tot(b) ? Math.round(p / 100 * tot(b)) : 0; upsertBook(b);
+}
+const pct = b => b.unit === "percent" ? Math.min(100, +b.cur || 0) : (tot(b) > 0 ? Math.min(100, (+b.cur || 0) / tot(b) * 100) : 0);
 const pagesLeft = b => b.unit === "percent" ? Math.max(0, (+b.pages || 300) * (100 - (+b.cur || 0)) / 100) : Math.max(0, (+b.pages || 0) - (+b.cur || 0));
 function newBook(o) {
   return Object.assign({ id: uid("b"), title: "", author: "", cover: "", coverUrl: "", pages: 0, unit: DB.settings.unit === "minutes" ? "minutes" : DB.settings.unit, cur: 0, status: "want",
@@ -50,7 +59,7 @@ function setProgress(b, value, opts = {}) {
 }
 function finishBook(b, rating, review, moods) {
   b.status = "finished"; b.finished = today(); if (!b.started) b.started = b.finished;
-  if (b.unit === "percent") b.cur = 100; else if (+b.pages) b.cur = +b.pages;
+  if (b.unit === "percent") b.cur = 100; else if (tot(b)) b.cur = tot(b);
   b.rating = rating || 0; b.review = review || ""; b.moods = moods || []; markDay(today(), 1); upsertBook(b);
 }
 function startReading(b) { b.status = "reading"; if (!b.started) b.started = today(); upsertBook(b); }
@@ -63,7 +72,7 @@ const pagesOn = date => DB.sessions.filter(s => s.date === date && s.unit !== "m
 const pagesInYear = y => finishedIn(y).reduce((a, b) => a + (+b.pages || 0), 0);
 function pace(b) { const ss = DB.sessions.filter(s => s.book === b.id && s.to > s.from); const days = new Set(ss.map(s => s.date)).size; const pages = ss.reduce((a, s) => a + s.to - s.from, 0); return days >= 3 ? Math.max(5, pages / days) : 0; }
 function finishEta(b) { const p = pace(b) || 30, left = pagesLeft(b); if (!left) return null; const d = new Date(); d.setDate(d.getDate() + Math.ceil(left / p)); return { date: d, perDay: Math.round(p) }; }
-const hoursLeft = b => { if (b.unit === "minutes") { const m = Math.max(0, (+b.pages || 0) - (+b.cur || 0)); return m / 60; } return pagesLeft(b) / 45; };
+const hoursLeft = b => { if (b.unit === "minutes") { const m = Math.max(0, tot(b) - (+b.cur || 0)); return m / 60; } return pagesLeft(b) / 45; };
 
 /* ---------- shelves ---------- */
 const allShelves = () => DB.order.map(id => BUILTIN_SHELVES.find(s => s.id === id) || DB.shelves.find(s => s.id === id)).filter(Boolean);
@@ -126,10 +135,10 @@ function importOldBackup(j) {
     const b = newBook({ title, author: o.author || "", pages: +o.total || 0, unit: o.unit === "hours" ? "minutes" : "pages", cur: o.unit === "hours" ? Math.round((+o.cur || 0) * 60) : (+o.cur || 0), status: st,
       started: o.start || "", finished: st === "finished" ? (o.end || "") : "", rating: +o.rating || 0, review: o.notes || "", year: o.year || "", coverUrl: "",
       cover: o.coverData || "", genres: o.genre ? [o.genre] : [], quotes: (o.quotes || []).map(q => ({ id: uid("q"), t: q.t, p: q.p || "", note: "", d: q.d || "" })) });
-    if (b.unit === "minutes") b.pages = Math.round((+o.total || 0) * 60);
+    if (b.unit === "minutes") { b.audioMin = Math.round((+o.total || 0) * 60); b.pages = 0; }
     if (o.sp != null && o.sp >= 0) b.oldSprite = o.sp;
     map[o.id] = b.id; DB.books.push(b); added++; });
-  (j.sessions || []).forEach(s => { if (!map[s.book]) return; DB.sessions.push({ id: uid("s"), book: map[s.book], date: s.date, min: +s.min || 0, from: +s.from || 0, to: +s.to || 0 }); });
+  (j.sessions || []).forEach(s => { if (!map[s.book]) return; DB.sessions.push({ id: uid("s"), book: map[s.book], date: s.date, min: +s.min || 0, from: +s.from || 0, to: +s.to || 0, kind: DB.books.find(x => x.id === map[s.book]).unit === "minutes" ? "audio" : "read" }); });
   Object.entries(j.habits || {}).forEach(([k, h]) => { if (h && (h.r || h.l)) DB.days[k] = DB.days[k] || 1; });
   if (j.settings && j.settings.yearGoal) DB.settings.goal = +j.settings.yearGoal;
   saveDB(true); return { added, skipped: (j.books || []).length - added };
@@ -141,7 +150,7 @@ function restoreBackup(j) { if (j.app === "book-tracker") return importOldBackup
 function pushNative() {
   if (!BT || !BT.updateWidgets) return;
   const r = reading()[0], y = new Date().getFullYear();
-  try { BT.updateWidgets(JSON.stringify({ book: r ? { id: r.id, title: r.title, author: r.author, cur: r.cur, pages: r.pages, unit: r.unit, pct: Math.round(pct(r)), cover: r.cover && !r.cover.includes("/") ? r.cover : "" } : null,
+  try { BT.updateWidgets(JSON.stringify({ book: r ? { id: r.id, title: r.title, author: r.author, cur: r.cur, pages: tot(r), unit: r.unit, pct: Math.round(pct(r)), cover: r.cover && !r.cover.includes("/") ? r.cover : "" } : null,
     streak: streak(), readToday: !!DB.days[today()], goal: DB.settings.goal, done: finishedIn(y).length, lang: DB.settings.lang,
     reminder: DB.settings.reminder })); } catch (e) {}
 }
