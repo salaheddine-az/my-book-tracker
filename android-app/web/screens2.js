@@ -61,6 +61,18 @@ function editSession(id) {
   el.querySelector("#sDel").onclick = () => { if (!confirm(t("Delete this session?"))) return; DB.sessions = DB.sessions.filter(x => x.id !== id);
     if (!DB.sessions.some(x => x.date === s.date)) delete DB.days[s.date]; saveDB(); closeSheet(); hap(); toast(t("Session deleted")); render(); };
 }
+const durText = m => m < 60 ? tf("{0} min", num(Math.round(m))) : tf("{0} h {1} min", num(Math.floor(m / 60)), num(Math.round(m % 60)));
+/* the book's reading timer: total time so far + start / resume */
+function timerRow(b) {
+  const ss = DB.sessions.filter(s => s.book === b.id), audio = b.unit === "minutes";
+  const read = ss.filter(s => sesKind(s) === "read"), rm = read.reduce((a, s) => a + (+s.min || 0), 0), lm = ss.filter(s => sesKind(s) === "audio").reduce((a, s) => a + (+s.min || 0), 0);
+  const live = SES && SES.book === b.id;
+  const info = audio ? (lm ? tf("{0} listened", durText(lm)) : t("No listening logged yet")) : rm ? tf("{0} read · {1} sessions", durText(rm), num(read.length)) : t("No reading time yet");
+  const btn = audio ? `<button class="btn glass" data-listen="${b.id}">${ico("head", 15)}<span>${t("Log listening")}</span></button>`
+    : live ? `<a class="btn glass live" href="#session/${b.id}"><i class="pulse"></i><span>${t("Reading now")}</span></a>`
+    : `<button class="btn glass" data-session="${b.id}">${ico("play", 15)}<span>${t("Start timer")}</span></button>`;
+  return `<div class="trow">${ico(audio ? "head" : "clock", 16)}<span class="mut grow">${info}</span>${btn}</div>`;
+}
 const stLabel = s => ({ reading: "Reading", want: "Want to read", finished: "Finished", dnf: "Did not finish" })[s] || s;
 const statusLine = b => b.status === "finished" && b.finished ? " · " + tf("Finished {0}", fmtDate(b.finished + "T00:00", { month: "short", year: "numeric" })) : b.status === "want" ? " · " + t("Want to read") : b.status === "dnf" ? " · " + t("Did not finish") : "";
 const starsText = r => "★".repeat(Math.floor(r)) + (r % 1 ? "½" : "");
@@ -209,7 +221,7 @@ SCREENS.book = id => {
   const eta = b.status === "reading" ? finishEta(b) : null, mins = DB.sessions.filter(s => s.book === b.id).reduce((a, s) => a + (+s.min || 0), 0);
   const ses = DB.sessions.filter(s => s.book === b.id).sort((a, c) => a.date < c.date ? 1 : -1);
   const tab = UI.tab;
-  const pin = b.status === "reading" ? `<div class="card pin"><div class="grow"><span><b>${progressText(b)}</b>${eta ? ` <span class="mut">· ${tf("finish ~{0}", fmtDate(eta.date))}</span>` : ""}</span><span class="bar"><i style="width:${pct(b)}%"></i></span></div><button class="btn pri" data-update="${b.id}">${t("Update")}</button></div>`
+  const pin = b.status === "reading" ? `<div class="card pin"><div class="grow"><span><b>${progressText(b)}</b>${eta ? ` <span class="mut">· ${tf("finish ~{0}", fmtDate(eta.date))}</span>` : ""}</span><span class="bar"><i style="width:${pct(b)}%"></i></span></div><button class="btn pri" data-update="${b.id}">${t("Update")}</button>${timerRow(b)}</div>`
     : b.status === "want" ? `<div class="row2 pad"><button class="btn pri big grow" data-startb="${b.id}">${ico("play", 16)}<span>${t("Start reading")}</span></button></div>`
     : b.status === "finished" ? `<div class="card pin"><div class="grow"><b>${t("Finished")}${b.finished ? " · " + fmtDate(b.finished + "T00:00", { day: "numeric", month: "short", year: "numeric" }) : ""}</b>${b.review ? `<span class="mut" dir="auto">“${esc(b.review)}”</span>` : ""}</div><button class="btn glass" data-reread="${b.id}">${t("Read again")}</button></div>` : "";
   const stats = [[tot(b) ? num(tot(b)) : "–", b.unit === "minutes" ? "minutes" : "pages"], [tot(b) ? hoursText(b.unit === "minutes" ? (tot(b) / 60) : (tot(b) / 45)).replace(/ left$/, "").replace(/^~/, "~") : "–", "to read"], [b.genres && b.genres[0] ? esc(b.genres[0].split(/[\/,]/)[0]).slice(0, 14) : "–", "genre"], [mins ? (mins >= 60 ? Math.floor(mins / 60) + "h " + pad(mins % 60) : mins + " min") : "–", "you've read"]];
