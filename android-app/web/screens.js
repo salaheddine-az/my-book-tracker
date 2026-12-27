@@ -24,6 +24,7 @@ SCREENS.home = () => {
     <a class="round" href="#search" aria-label="${t("Add a book")}">${ico("plus", 20, 2.4)}</a></header>
     <div class="stage${r.length > 1 ? " multi" : ""}">${r.length ? `<div class="track" id="track">${items}</div>${r.length > 1 ? `<div class="dots">${r.map((_, i) => `<i class="${i ? "" : "on"}"></i>`).join("")}</div>` : ""}` : empty}</div>
     <p class="quiet"><b>${tf("{0} of {1}", num(finishedIn(y).length), num(DB.settings.goal))}</b> ${t("books")} · <b class="ac">${tf("{0}-day", num(streak()))}</b> ${t("streak")} · <b>${num(pagesOn(today()))}</b> ${t("pages today")}</p>
+    ${weekCard()}${quoteCard()}
     ${next.length ? `<div class="sec-h"><h3>${t("Up next")}</h3><a href="#library/want">${t("See all")}</a></div><div class="hscroll covers">${next.map(b => `<button class="cvbtn" data-open="${b.id}" aria-label="${esc(b.title)}">${coverHTML(b)}</button>`).join("")}</div>` : ""}
   </section>`;
 };
@@ -32,6 +33,18 @@ SCREENS.home.after = () => {
   tr.addEventListener("scroll", () => { clearTimeout(tr._t); tr._t = setTimeout(() => { const i = Math.round(Math.abs(tr.scrollLeft) / tr.clientWidth), it = tr.children[i]; if (!it) return;
     document.querySelectorAll(".dots i").forEach((d, k) => d.classList.toggle("on", k === i)); const b = book(it.dataset.id), g = $("#homeGlow"); if (b && g && g.dataset.id !== b.id) { g.dataset.id = b.id; g.innerHTML = coverHTML(b); } hap(); }, 90); }, { passive: true });
 };
+function weekCard() {
+  const d = new Date(), mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
+  const days = Array.from({ length: 7 }, (_, i) => { const x = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i), k = iso(x);
+    return `<span class="wd${DB.days[k] ? " on" : ""}${k === today() ? " now" : ""}${k > today() ? " fut" : ""}"><small>${fmtDate(x, { weekday: "narrow" })}</small><i></i></span>`; }).join("");
+  const min = DB.sessions.filter(s => s.date === today()).reduce((a, s) => a + (+s.min || 0), 0), goal = DB.settings.dailyMin || 30;
+  return `<a class="week card" href="#you"><div class="wdays">${days}</div><div class="wmin" style="--p:${Math.min(100, Math.round(min / goal * 100))}"><b>${num(Math.round(min))}</b><span>${tf("of {0} min", num(goal))}</span></div></a>`;
+}
+function quoteCard() {
+  const all = []; DB.books.forEach(b => (b.quotes || []).forEach(q => all.push([q, b]))); if (!all.length) return "";
+  const n = Math.floor(Date.now() / 864e5) % all.length, [q, b] = all[n];
+  return `<a class="qcard card" href="#quotes"><span class="ql">${t("From your notes")}</span><p dir="auto">“${esc(q.t.length > 180 ? q.t.slice(0, 177) + "…" : q.t)}”</p><span class="mut" dir="auto">${esc(b.title)}${q.p ? " · p. " + esc(q.p) : ""}</span></a>`;
+}
 const progressText = b => b.unit === "percent" ? `${num(Math.round(+b.cur || 0))}%` : b.unit === "minutes" ? tf("{0} of {1} min", num(+b.cur || 0), num(+b.pages || 0)) : (+b.pages ? tf("page {0} of {1}", num(+b.cur || 0), num(b.pages)) : tf("page {0}", num(+b.cur || 0)));
 const hoursText = h => h < 1 ? tf("{0} min left", num(Math.max(5, Math.round(h * 12) * 5))) : tf("~{0} h left", num(Math.round(h)));
 

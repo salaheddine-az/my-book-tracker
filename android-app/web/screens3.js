@@ -41,7 +41,7 @@ SCREENS.stats = () => {
 SCREENS.review = arg => {
   const y = +arg || new Date().getFullYear(), F = finishedIn(y), top = F.filter(b => b.rating).sort((a, b) => b.rating - a.rating).slice(0, 6), pages = pagesInYear(y);
   const longest = F.slice().sort((a, b) => (+b.pages || 0) - (+a.pages || 0))[0];
-  return `<section class="screen review">${top[0] ? `<div class="glow" aria-hidden="true">${coverHTML(top[0])}</div>` : ""}${statusBar()}${back()}<div class="yrs"><a class="round sm" href="#review/${y - 1}" aria-label="${y - 1}">‹</a><b>${y}</b><a class="round sm" href="#review/${y + 1}" aria-label="${y + 1}">›</a></div></header>
+  return `<section class="screen review">${top[0] ? `<div class="glow" aria-hidden="true">${coverHTML(top[0])}</div>` : ""}${statusBar()}${back()}<div class="yrs"><a class="round sm" href="#review/${y - 1}" onclick="go('review/${y - 1}',true);return false" aria-label="${y - 1}">‹</a><b>${y}</b><a class="round sm" href="#review/${y + 1}" onclick="go('review/${y + 1}',true);return false" aria-label="${y + 1}">›</a></div></header>
     <div class="rv-hero"><span class="ac lab">${t("YOUR YEAR IN BOOKS")}</span><b class="huge">${num(F.length)}</b><span>${t("books finished")}</span></div>
     <div class="tiles3"><div><b>${num(pages)}</b><span>${t("pages")}</span></div><div><b>${num(bestStreak())}</b><span>${t("best streak")}</span></div><div><b>${num(F.filter(b => isArabic(b.title)).length)}</b><span>${t("in Arabic")}</span></div></div>
     ${top.length ? `<div class="sec-h"><h3>${t("Top rated")}</h3></div><div class="hscroll covers">${top.map(b => `<button class="cvbtn" data-open="${b.id}">${coverHTML(b)}</button>`).join("")}</div>` : ""}
