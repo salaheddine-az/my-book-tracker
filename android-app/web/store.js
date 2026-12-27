@@ -21,6 +21,9 @@ function loadDB() {
   if (!Array.isArray(DB.order)) DB.order = ["reading", "want", "finished"];
   DB.shelves.forEach(s => { if (!DB.order.includes(s.id)) DB.order.push(s.id); });
   if (DB.settings.unit === "percent") DB.settings.unit = "pages";
+  if (!DB.fix24) { DB.fix24 = 1; DB.settings.unit = "pages";
+    DB.books.forEach(b => { if (b.unit === "minutes" && !b.imported && !DB.sessions.some(s => s.book === b.id && s.kind === "audio" && s.sec !== undefined)) {
+      if (b.audioMin == null || +b.audioMin === +b.pages) { b.unit = "pages"; delete b.audioMin; DB.sessions.forEach(s => { if (s.book === b.id && s.unit === "minutes") { s.unit = "pages"; s.kind = "read"; } }); } } }); }
   DB.books.forEach(b => { if (b.unit === "percent" && +b.pages) { b.cur = Math.round((+b.cur || 0) / 100 * b.pages); b.unit = "pages"; } if (b.unit === "minutes" && b.audioMin == null) b.audioMin = +b.pages || 0; });
 }
 let saveTimer = null;
@@ -45,7 +48,7 @@ function switchUnit(b, u) {
 const pct = b => b.unit === "percent" ? Math.min(100, +b.cur || 0) : (tot(b) > 0 ? Math.min(100, (+b.cur || 0) / tot(b) * 100) : 0);
 const pagesLeft = b => b.unit === "percent" ? Math.max(0, (+b.pages || 300) * (100 - (+b.cur || 0)) / 100) : Math.max(0, (+b.pages || 0) - (+b.cur || 0));
 function newBook(o) {
-  return Object.assign({ id: uid("b"), title: "", author: "", cover: "", coverUrl: "", pages: 0, unit: DB.settings.unit === "minutes" ? "minutes" : DB.settings.unit, cur: 0, status: "want",
+  return Object.assign({ id: uid("b"), title: "", author: "", cover: "", coverUrl: "", pages: 0, unit: "pages", cur: 0, status: "want",
     started: "", finished: "", rating: 0, review: "", moods: [], shelves: [], quotes: [], year: "", desc: "", genres: [], isbn: "", olKey: "", gbId: "", edition: null, added: Date.now(), touched: Date.now() }, o);
 }
 function upsertBook(b) { const i = DB.books.findIndex(x => x.id === b.id); if (i >= 0) DB.books[i] = b; else DB.books.push(b); b.touched = Date.now(); saveDB(); return b; }
@@ -133,7 +136,7 @@ function importOldBackup(j) {
   let added = 0; const map = {};
   (j.books || []).forEach(o => { const title = o.title || o.titleAr; if (!title) return; if (existing(title, o.author)) return;
     const st = o.dnf ? "dnf" : (+o.total > 0 && +o.cur >= +o.total) ? "finished" : +o.cur > 0 ? "reading" : "want";
-    const b = newBook({ title, author: o.author || "", pages: +o.total || 0, unit: o.unit === "hours" ? "minutes" : "pages", cur: o.unit === "hours" ? Math.round((+o.cur || 0) * 60) : (+o.cur || 0), status: st,
+    const b = newBook({ title, author: o.author || "", pages: +o.total || 0, unit: o.unit === "hours" ? "minutes" : "pages", imported: "old", cur: o.unit === "hours" ? Math.round((+o.cur || 0) * 60) : (+o.cur || 0), status: st,
       started: o.start || "", finished: st === "finished" ? (o.end || "") : "", rating: +o.rating || 0, review: o.notes || "", year: o.year || "", coverUrl: "",
       cover: o.coverData || "", genres: o.genre ? [o.genre] : [], quotes: (o.quotes || []).map(q => ({ id: uid("q"), t: q.t, p: q.p || "", note: "", d: q.d || "" })) });
     if (b.unit === "minutes") { b.audioMin = Math.round((+o.total || 0) * 60); b.pages = 0; }

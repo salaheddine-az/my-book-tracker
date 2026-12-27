@@ -167,20 +167,22 @@ async function scanBarcode() {
 /* ---------- Add a found book ---------- */
 function openAdd(r) {
   if (!r) return; const dup = existing(r.title, r.author);
-  let shelves = new Set(), ed = null;
+  let shelves = new Set(), ed = null, fmt = "book";
   const draw = () => { const it = ed ? { ...r, ...ed } : r; return `<div class="add-top">${coverHTML(it, "md")}<div><b class="ttl" dir="auto">${esc(r.title)}</b><span class="mut" dir="auto">${esc(r.author)}${it.year ? " · " + it.year : ""}</span>
     <button class="chip edc" id="edPick">${it.pages ? tf("{0} pages", num(it.pages)) : t("Pages unknown")}${ed && ed.format ? " · " + esc(ed.format) : ""} · ${t("Change edition")}</button></div></div>
     ${dup ? `<p class="warn">${t("This book is already in your library.")} <a href="#book/${dup.id}">${t("Open it")}</a></p>` : ""}
+    <div class="seg kind"><button data-fmt="book" class="${fmt === "book" ? "on" : ""}">${ico("book", 16)}<span>${t("Book")}</span></button><button data-fmt="audio" class="${fmt === "audio" ? "on" : ""}">${ico("head", 16)}<span>${t("Audiobook")}</span></button></div>
     <p class="mut lab">${t("Add to")}</p><div class="grid3b"><button class="btn pri" data-as="reading">${t("Reading now")}</button><button class="btn glass" data-as="want">${t("Want to read")}</button><button class="btn glass" data-as="finished">${t("Finished")}</button></div>
     ${DB.shelves.length ? `<p class="mut lab">${t("Shelves")}</p><div class="chips wrap">${DB.shelves.map(s => `<button class="chip ${shelves.has(s.id) ? "on" : ""}" data-sh="${s.id}"><i class="dot" style="background:${s.color}"></i><span dir="auto">${esc(s.name)}</span></button>`).join("")}</div>` : ""}
     <div id="desc" class="desc mut"></div>`; };
   const el = openSheet(draw(), { cls: "tall" });
   const wire = () => {
+    el.querySelectorAll("[data-fmt]").forEach(x => x.onclick = () => { fmt = x.dataset.fmt; el.querySelectorAll("[data-fmt]").forEach(y => y.classList.toggle("on", y === x)); hap(); });
     el.querySelectorAll("[data-sh]").forEach(x => x.onclick = () => { const id = x.dataset.sh; shelves.has(id) ? shelves.delete(id) : shelves.add(id); x.classList.toggle("on"); hap(); });
     el.querySelector("#edPick").onclick = () => openEditions(r, null, e => { ed = e; el.innerHTML = '<div class="grab"></div>' + draw(); wire(); desc(); });
     el.querySelectorAll("[data-as]").forEach(x => x.onclick = () => { const st = x.dataset.as, it = ed ? { ...r, ...ed, title: r.title } : r;
       const b = newBook({ title: it.title, author: it.author, pages: +it.pages || 0, coverUrl: it.coverUrl || "", isbn: it.isbn || "", year: it.year || "", olKey: r.olKey || "", gbId: r.gbId || "", genres: r.genres || [], desc: r.desc || "",
-        edition: ed ? { format: ed.format, year: ed.year, lang: ed.lang, publisher: ed.publisher } : null, status: st === "finished" ? "want" : st, started: st === "reading" ? today() : "", shelves: [...shelves] });
+        edition: ed ? { format: ed.format, year: ed.year, lang: ed.lang, publisher: ed.publisher } : null, status: st === "finished" ? "want" : st, started: st === "reading" ? today() : "", shelves: [...shelves], unit: fmt === "audio" ? "minutes" : "pages", audioMin: fmt === "audio" ? 0 : undefined });
       upsertBook(b); keepCover(b); ON.describe(r).then(d => { if (d && !b.desc) { b.desc = d; upsertBook(b); } }).catch(() => {});
       closeSheet(); hap("success");
       if (st === "finished") openFinish(b.id); else { toast(tf("Added: {0}", b.title)); if (st === "reading") go("home"); else render(); } });
