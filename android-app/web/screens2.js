@@ -43,8 +43,8 @@ function dragRows(list) {
 }
 function sesRow(s) {
   const audio = sesKind(s) === "audio", d = Math.max(0, (+s.to || 0) - (+s.from || 0)), pctU = s.unit === "percent";
-  const what = audio ? (d ? tf("{0} min listened", num(d)) : t("Listened")) : d ? (pctU ? tf("+{0}%", num(d)) : tf("{0} pages", num(d))) : t("Read");
-  return `<button class="srow" data-ses="${s.id}"><span class="sk ${audio ? "au" : ""}">${ico(audio ? "head" : "book", 16)}</span><span class="grow"><b>${fmtDate(s.date + "T00:00", { weekday: "short", day: "numeric", month: "short" })}</b><span class="mut">${what}${s.min && !(audio && d === +s.min) ? " · " + tf("{0} min", num(s.min)) : ""}</span></span><span class="chev">›</span></button>`;
+  const what = audio ? tf("{0} min listened", num(+s.min || d)) + (s.sec ? " · " + esc(s.sec) : "") : d ? (pctU ? tf("+{0}%", num(d)) : tf("{0} pages", num(d))) : t("Read");
+  return `<button class="srow" data-ses="${s.id}"><span class="sk ${audio ? "au" : ""}">${ico(audio ? "head" : "book", 16)}</span><span class="grow"><b>${fmtDate(s.date + "T00:00", { weekday: "short", day: "numeric", month: "short" })}</b><span class="mut">${what}${s.min && !audio ? " · " + tf("{0} min", num(s.min)) : ""}</span></span><span class="chev">›</span></button>`;
 }
 function editSession(id) {
   const s = DB.sessions.find(x => x.id === id); if (!s) return; let kind = sesKind(s);
@@ -53,10 +53,11 @@ function editSession(id) {
     <div class="seg kind"><button data-k="read" class="${kind === "read" ? "on" : ""}">${ico("book", 16)}<span>${t("Reading")}</span></button><button data-k="audio" class="${kind === "audio" ? "on" : ""}">${ico("head", 16)}<span>${t("Audiobook")}</span></button></div>
     <div class="row2"><label class="fld grow"><span>${t("Date")}</span><input id="sD" type="date" value="${s.date}" max="${today()}"></label><label class="fld grow"><span>${t("Minutes")}</span><input id="sM" type="number" inputmode="numeric" min="0" value="${+s.min || 0}"></label></div>
     <div class="row2"><label class="fld grow"><span id="lF">${lab()[0]}</span><input id="sF" type="number" inputmode="numeric" min="0" value="${+s.from || 0}"></label><label class="fld grow"><span id="lT">${lab()[1]}</span><input id="sT" type="number" inputmode="numeric" min="0" value="${+s.to || 0}"></label></div>
+    <label class="fld"><span>${t("Chapter or section (optional)")}</span><input id="sS" dir="auto" value="${esc(s.sec || "")}"></label>
     <button class="btn pri big full" id="sSave">${t("Save")}</button><button class="btn txt red full" id="sDel">${t("Delete session")}</button>`);
   el.querySelectorAll("[data-k]").forEach(x => x.onclick = () => { kind = x.dataset.k; el.querySelectorAll("[data-k]").forEach(y => y.classList.toggle("on", y === x)); el.querySelector("#lF").textContent = lab()[0]; el.querySelector("#lT").textContent = lab()[1]; hap(); });
   el.querySelector("#sSave").onclick = () => { s.date = el.querySelector("#sD").value || s.date; s.min = Math.max(0, +el.querySelector("#sM").value || 0); s.from = Math.max(0, +el.querySelector("#sF").value || 0); s.to = Math.max(0, +el.querySelector("#sT").value || 0);
-    s.kind = kind; if (kind === "audio") s.unit = "minutes"; else if (s.unit === "minutes") s.unit = "pages"; DB.days[s.date] = DB.days[s.date] || 1; saveDB(); closeSheet(); hap("success"); toast(t("Saved")); render(); };
+    s.sec = el.querySelector("#sS").value.trim(); s.kind = kind; if (kind === "audio") s.unit = "minutes"; else if (s.unit === "minutes") s.unit = "pages"; DB.days[s.date] = DB.days[s.date] || 1; saveDB(); closeSheet(); hap("success"); toast(t("Saved")); render(); };
   el.querySelector("#sDel").onclick = () => { if (!confirm(t("Delete this session?"))) return; DB.sessions = DB.sessions.filter(x => x.id !== id);
     if (!DB.sessions.some(x => x.date === s.date)) delete DB.days[s.date]; saveDB(); closeSheet(); hap(); toast(t("Session deleted")); render(); };
 }
@@ -214,14 +215,14 @@ SCREENS.book = id => {
   return `<section class="screen detail"><div class="glow" aria-hidden="true">${coverHTML(b)}</div>${statusBar()}
     <header class="top"><button class="round dark" onclick="history.length>1?history.back():go('library')" aria-label="${t("Back")}">${ico("back", 20, 2.4)}</button><button class="round dark" id="moreB" aria-label="${t("More actions")}">${ico("more", 20)}</button></header>
     <div class="dh">${coverHTML(b, "lg")}<div class="dht"><h1 dir="auto">${esc(b.title)}</h1><span class="sub" dir="auto">${esc(b.author)}${b.year ? " · " + b.year : ""}</span>${b.rating ? `<span class="rt big">${starsText(b.rating)}</span>` : ""}
-      <button class="chip edc" id="edB">${b.pages ? tf("{0} p", num(b.pages)) : t("Pages?")}${b.edition && b.edition.format ? " · " + esc(b.edition.format) : ""} · ${t("Change")}</button></div></div>
+      <button class="chip edc" id="edB">${b.unit === "minutes" ? (tot(b) ? tf("{0} min", num(tot(b))) : t("Length?")) : b.pages ? tf("{0} p", num(b.pages)) : t("Pages?")}${b.edition && b.edition.format ? " · " + esc(b.edition.format) : ""} · ${t("Change")}</button></div></div>
     ${pin}
     <div class="seg tabs" role="tablist">${[["overview", "Overview"], ["notes", tf("Notes · {0}", num((b.quotes || []).length))], ["sessions", tf("Sessions · {0}", num(ses.length))]].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? "on" : ""}" data-tab="${k}">${t(l)}</button>`).join("")}</div>
     ${tab === "overview" ? `<div class="stats4">${stats.map(s => `<div><b>${s[0]}</b><span>${t(s[1])}</span></div>`).join("")}</div>
       ${(b.moods || []).length ? `<div class="chips wrap pad">${b.moods.map(m => `<span class="chip sm">${t(m)}</span>`).join("")}</div>` : ""}
       <div class="pad"><p class="desc" id="bdesc" dir="${dirOf(b.desc)}">${esc(b.desc) || `<span class="mut">${t("Loading the description…")}</span>`}</p></div>`
     : tab === "notes" ? `<div class="pad"><div class="row2"><button class="btn glass grow" id="capQ2">${ico("cam", 18)}<span>${t("Capture from page")}</span></button><button class="btn glass grow" id="typeQ">${t("Type a quote")}</button></div>${notes || `<p class="mut c">${t("No quotes yet.")}</p>`}</div>`
-    : `<div class="pad">${ses.length ? ses.map(s => sesRow(s)).join("") : `<p class="mut c">${t("Reading sessions you time will show here.")}</p>`}</div>`}
+    : `<div class="pad"><div class="row2 sesact"><button class="btn glass grow" data-session="${b.id}">${ico("play", 15)}<span>${t("Reading session")}</span></button><button class="btn glass grow" data-listen="${b.id}">${ico("head", 15)}<span>${t("Log listening")}</span></button></div>${ses.length ? ses.map(s => sesRow(s)).join("") : `<p class="mut c">${t("Reading sessions you time will show here.")}</p>`}</div>`}
   </section>`;
 };
 SCREENS.book.after = id => {
@@ -230,7 +231,7 @@ SCREENS.book.after = id => {
   document.querySelectorAll("[data-ses]").forEach(x => x.onclick = () => editSession(x.dataset.ses));
   const st = document.querySelector("[data-startb]"); if (st) st.onclick = () => { startReading(b); hap("success"); render(); };
   const rr = document.querySelector("[data-reread]"); if (rr) rr.onclick = () => { b.status = "reading"; b.cur = 0; b.started = today(); b.finished = ""; upsertBook(b); render(); };
-  $("#edB").onclick = () => openEditions(b);
+  $("#edB").onclick = () => b.unit === "minutes" ? askPages(b, render, true) : openEditions(b);
   $("#moreB").onclick = () => bookMenu(b);
   const c1 = $("#capQ2"); if (c1) c1.onclick = () => captureQuote(b.id); const c2 = $("#typeQ"); if (c2) c2.onclick = () => typeQuote(b);
   document.querySelectorAll("[data-delq]").forEach(x => x.onclick = () => { b.quotes = b.quotes.filter(q => q.id !== x.dataset.delq); upsertBook(b); render(); });
@@ -241,11 +242,12 @@ function bookMenu(b) {
   const el = openSheet(`<h3 class="sh-t" dir="auto">${esc(b.title)}</h3><div class="menu">
     <button data-a="edit">${ico("edit", 20)}<span>${t("Edit details")}</span></button><button data-a="cover">${ico("cam", 20)}<span>${t("Change cover photo")}</span></button>
     ${b.status !== "finished" ? `<button data-a="finish">${ico("check", 20)}<span>${t("Mark as finished")}</span></button>` : ""}${b.status === "reading" ? `<button data-a="dnf">${ico("x", 20)}<span>${t("Did not finish")}</span></button>` : ""}
-    <button data-a="share">${ico("share", 20)}<span>${t("Share card")}</span></button><button data-a="del" class="red">${ico("trash", 20)}<span>${t("Remove from library")}</span></button></div><input type="file" accept="image/*" id="coverFile" hidden>`);
+    <button data-a="listen">${ico("head", 20)}<span>${t("Log audiobook listening")}</span></button><button data-a="share">${ico("share", 20)}<span>${t("Share card")}</span></button><button data-a="del" class="red">${ico("trash", 20)}<span>${t("Remove from library")}</span></button></div><input type="file" accept="image/*" id="coverFile" hidden>`);
   const f = el.querySelector("#coverFile");
   f.onchange = async () => { const file = f.files[0]; if (!file) return; const blob = await shrink(file); const id = await saveCoverBlob(blob); if (id) { b.cover = id; upsertBook(b); closeSheet(); render(); hap("success"); } };
   el.querySelectorAll("[data-a]").forEach(x => x.onclick = () => { const a = x.dataset.a;
     if (a === "cover") return f.click(); closeSheet(true);
+    if (a === "listen") return logListening(b.id);
     if (a === "edit") editBook(b); else if (a === "finish") openFinish(b.id); else if (a === "share") shareCard(b);
     else if (a === "dnf") { b.status = "dnf"; upsertBook(b); render(); } else if (a === "del" && confirm(tf("Remove \"{0}\" from your library?", b.title))) { removeBook(b.id); go("library"); } });
 }

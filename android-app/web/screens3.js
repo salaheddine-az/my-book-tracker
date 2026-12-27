@@ -81,7 +81,7 @@ SCREENS.settings = () => {
       <div class="srow2"><span>${t("Theme")}</span>${seg("theme", [["system", "System"], ["dark", "Dark"], ["light", "Light"]])}</div>
       <div class="srow2"><span class="grow">${t("Match wallpaper colours")}<span class="mut sm2">${t("Uses your phone's colours for the accent")}</span></span>${sw("wp", s.wallpaper)}</div></div>
     <p class="lab2">${t("READING")}</p><div class="card list">
-      <div class="srow2"><span>${t("Track new books in")}</span>${seg("unit", [["pages", "Pages"], ["percent", "%"], ["minutes", "Minutes"]])}</div>
+      <div class="srow2"><span>${t("Track new books in")}</span>${seg("unit", [["pages", "Pages"], ["minutes", "Audiobook"]])}</div>
       <div class="srow2"><span class="grow">${t("Daily reminder")}<span class="mut sm2">${t("Only if you haven't read that day")}</span></span><input type="time" id="rt" value="${esc(s.reminder.time)}" aria-label="${t("Reminder time")}">${sw("rm", s.reminder.on)}</div></div>
     <p class="lab2">${t("LANGUAGE")}</p><div class="card list"><div class="srow2">${seg("lang", [["en", "English"], ["ar", "العربية"]])}</div></div>
     <div class="row2 pad"><button class="btn glass grow" id="exp">${t("Back up & export")}</button></div>
@@ -107,6 +107,7 @@ document.addEventListener("click", e => {
   const o = e.target.closest("[data-open]"); if (o) { const row = o.closest(".lrow"); if (row && (row.classList.contains("open") || row.dataset.swiped)) { if (row.classList.contains("open")) { row.classList.remove("open"); row.querySelector(".lmain").style.transform = ""; } return; } UI.tab = "overview"; go("book/" + o.dataset.open); return; }
   const u = e.target.closest("[data-update]"); if (u) { hap(); return openUpdate(u.dataset.update); }
   const s = e.target.closest("[data-session]"); if (s) return startSession(s.dataset.session);
+  const l = e.target.closest("[data-listen]"); if (l) return logListening(l.dataset.listen);
   const f = e.target.closest("[data-finish]"); if (f) { closeSheet(true); return openFinish(f.dataset.finish); }
 });
 function boot() {

@@ -16,7 +16,7 @@ SCREENS.home = () => {
       <p class="st-m"><span dir="auto">${esc(b.author)}</span>${b.author ? " · " : ""}${progressText(b)}</p>
       <div class="bar"><i style="width:${pct(b)}%"></i></div>
       <div class="st-act"><button class="btn pri big" data-update="${b.id}">${t("Update")}</button>
-      <button class="btn glass big" data-session="${b.id}">${ico("play", 16)}<span>${t("Read")}${hl > 0 ? " · " + hoursText(hl) : ""}</span></button></div></div>`; }).join("");
+      ${b.unit === "minutes" ? `<button class="btn glass big" data-listen="${b.id}">${ico("head", 16)}<span>${t("Log listening")}</span></button>` : `<button class="btn glass big" data-session="${b.id}">${ico("play", 16)}<span>${t("Read")}${hl > 0 ? " · " + hoursText(hl) : ""}</span></button>`}</div></div>`; }).join("");
   const empty = `<div class="st-item"><div class="st-ph">${ico("lib", 46, 1.6)}</div><h2 class="st-t">${t("What are you reading?")}</h2><p class="st-m">${t("Search, scan a barcode, or pick from your list.")}</p>
     <div class="st-act"><a class="btn pri big" href="#search">${ico("search", 18)}<span>${t("Find a book")}</span></a></div></div>`;
   return `<section class="screen home">${stage}${statusBar()}
@@ -45,27 +45,25 @@ function quoteCard() {
   const n = Math.floor(Date.now() / 864e5) % all.length, [q, b] = all[n];
   return `<a class="qcard card" href="#quotes"><span class="ql">${t("From your notes")}</span><p dir="auto">“${esc(q.t.length > 180 ? q.t.slice(0, 177) + "…" : q.t)}”</p><span class="mut" dir="auto">${esc(b.title)}${q.p ? " · p. " + esc(q.p) : ""}</span></a>`;
 }
-const progressText = b => b.unit === "percent" ? `${num(Math.round(+b.cur || 0))}%` : b.unit === "minutes" ? tf("{0} of {1} min", num(+b.cur || 0), num(tot(b))) : (+b.pages ? tf("page {0} of {1}", num(+b.cur || 0), num(b.pages)) : tf("page {0}", num(+b.cur || 0)));
+const progressText = b => b.unit === "percent" ? `${num(Math.round(+b.cur || 0))}%` : b.unit === "minutes" ? tf("{0} of {1} min", num(+b.cur || 0), num(tot(b))) + (tot(b) ? " · " + num(Math.round(pct(b))) + "%" : "") : (+b.pages ? tf("page {0} of {1}", num(+b.cur || 0), num(b.pages)) + " · " + num(Math.round(pct(b))) + "%" : tf("page {0}", num(+b.cur || 0)));
 const hoursText = h => h < 1 ? tf("{0} min left", num(Math.max(5, Math.round(h * 12) * 5))) : tf("~{0} h left", num(Math.round(h)));
 
 /* ---------- Update progress: the dial ---------- */
 function openUpdate(id) {
   const b = book(id); if (!b) return;
-  if (b.unit !== "percent" && !tot(b)) return askPages(b, () => openUpdate(id), b.unit === "minutes");
+  if (b.unit === "percent") { if (+b.pages) switchUnit(b, "pages"); else return askPages(b, () => { switchUnit(b, "pages"); openUpdate(id); }); }
+  if (!tot(b)) return askPages(b, () => openUpdate(id), b.unit === "minutes");
   const unit = b.unit, max = unit === "percent" ? 100 : Math.max(tot(b), (+b.cur || 0) + 50), last = +b.cur || 0;
-  const tabs = [["pages", "Pages"], ["percent", "Percent"], ["minutes", "Minutes"]].map(([u, l]) => `<button class="${u === unit ? "on" : ""}" data-unit="${u}">${t(l)}</button>`).join("");
-  const el = openSheet(`<div class="sh-head">${coverHTML(b, "sm")}<div><b>${tf("Update {0}", `<span dir="auto">${esc(b.title)}</span>`)}</b><span class="mut">${unit === "percent" ? tf("Last time: {0}%", num(last)) : tf("Last time: {0}", num(last))}</span></div></div>
-    <div class="seg" role="tablist">${tabs}</div>
+  const el = openSheet(`<div class="sh-head">${coverHTML(b, "sm")}<div><b>${tf("Update {0}", `<span dir="auto">${esc(b.title)}</span>`)}</b><span class="mut">${tf("Last time: {0}", num(last))}</span></div></div>
     <div class="wheel" id="wheel" tabindex="0" aria-label="${t("Choose where you are")}"><div class="wpad"></div>${Array.from({ length: max + 1 }, (_, i) => `<div class="wi" data-v="${i}">${num(i)}</div>`).join("")}<div class="wpad"></div><div class="wsel" aria-hidden="true"></div></div>
-    <p class="delta" id="delta"></p><p class="mut c">${unit === "percent" ? "" : unit === "minutes" ? tf("of {0} minutes", num(tot(b))) : tf("of {0} pages", num(+b.pages || 0)) + (b.edition && b.edition.format ? " · " + esc(b.edition.format) : "")}</p>
+    <p class="delta" id="delta"></p><p class="mut c"><span>${unit === "minutes" ? tf("of {0} minutes", num(tot(b))) : tf("of {0} pages", num(tot(b)))}</span> · <b class="ac" id="dpct"></b></p>
     <div class="row2"><button class="btn glass big" data-finish="${b.id}">${ico("check", 18, 2.6)}<span>${t("Finished it")}</span></button><button class="btn pri big grow" id="saveDial">${t("Save")}</button></div>`, { cls: "dial" });
   const w = el.querySelector("#wheel"), H = 52; let val = last;
-  const show = () => { const d = val - last; el.querySelector("#delta").textContent = d > 0 ? tf("+{0} since last time", num(d)) + (unit === "pages" && +b.pages ? " · " + num(Math.round(val / b.pages * 100)) + "%" : "") : d < 0 ? tf("{0} since last time", num(d)) : t("Same as last time"); el.querySelectorAll(".wi").forEach(x => x.classList.toggle("on", +x.dataset.v === val)); };
+  const show = () => { const d = val - last; el.querySelector("#dpct").textContent = num(Math.min(100, Math.round(val / tot(b) * 100))) + "%"; el.querySelector("#delta").textContent = d > 0 ? tf("+{0} since last time", num(d)) : d < 0 ? tf("{0} since last time", num(d)) : t("Same as last time"); el.querySelectorAll(".wi").forEach(x => x.classList.toggle("on", +x.dataset.v === val)); };
   requestAnimationFrame(() => { w.scrollTop = last * H; show(); });
   let tk = null; w.addEventListener("scroll", () => { const v = Math.max(0, Math.min(max, Math.round(w.scrollTop / H))); if (v !== val) { val = v; hap(); show(); } clearTimeout(tk); tk = setTimeout(() => { w.scrollTo({ top: val * H, behavior: "smooth" }); }, 120); }, { passive: true });
   w.addEventListener("keydown", e => { if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); w.scrollTop = (val + (e.key === "ArrowDown" ? 1 : -1)) * H; } });
   el.querySelector("#saveDial").onclick = () => { setProgress(b, val); closeSheet(); hap("success"); const done = unit === "percent" ? val >= 100 : tot(b) && val >= tot(b); if (done) openFinish(b.id); else { render(); toast(t("Saved")); } };
-  el.querySelectorAll("[data-unit]").forEach(x => x.onclick = () => { const u = x.dataset.unit; if (u === b.unit) return; switchUnit(b, u); hap(); openUpdate(id); });
 }
 function askPages(b, then, minutes) {
   const el = openSheet(`<h3 class="sh-t">${t(minutes ? "How long is the audiobook?" : "How many pages does your copy have?")}</h3>
@@ -76,6 +74,25 @@ function askPages(b, then, minutes) {
   const pe = el.querySelector("#pickEd"); if (pe) pe.onclick = () => openEditions(b, then);
 }
 
+/* ---------- Audiobook: log listening, no timer ---------- */
+function logListening(id) {
+  const b = book(id); if (!b) return; const audio = b.unit === "minutes";
+  const el = openSheet(`<div class="sh-head">${coverHTML(b, "sm")}<div><b>${t("Log listening")}</b><span class="mut" dir="auto">${esc(b.title)}</span></div></div>
+    <div class="row2"><label class="fld grow"><span>${t("Date")}</span><input id="lD" type="date" value="${today()}" max="${today()}"></label><label class="fld grow"><span>${t("Minutes listened")}</span><input id="lM" type="number" inputmode="numeric" min="1" placeholder="45"></label></div>
+    <label class="fld"><span>${t("Chapter or section (optional)")}</span><input id="lS" dir="auto" placeholder="${t("e.g. Chapters 4–6")}"></label>
+    ${audio ? `<label class="fld"><span>${tot(b) ? tf("Where you stopped (minute, of {0})", num(tot(b))) : t("Where you stopped (minute)")}</span><input id="lP" type="number" inputmode="numeric" min="0" placeholder="${num(+b.cur || 0)}"></label>` : ""}
+    <button class="btn pri big full" id="lSave">${t("Save")}</button>`, { after: e => setTimeout(() => e.querySelector("#lM").focus(), 300) });
+  const m = el.querySelector("#lM"), p = el.querySelector("#lP");
+  if (p) m.addEventListener("input", () => { if (!p.dataset.touched) p.value = (+b.cur || 0) + (+m.value || 0); }), p.addEventListener("input", () => p.dataset.touched = 1);
+  el.querySelector("#lSave").onclick = () => { const min = Math.max(0, +m.value || 0); if (!min) return toast(t("How many minutes did you listen?"));
+    const date = el.querySelector("#lD").value || today(), sec = el.querySelector("#lS").value.trim(), from = +b.cur || 0, to = p ? Math.max(0, +p.value || from + min) : 0;
+    DB.sessions.push({ id: uid("s"), book: b.id, date, min, from: audio ? from : 0, to: audio ? to : 0, unit: "minutes", kind: "audio", sec });
+    DB.days[date] = (DB.days[date] || 0) + 1;
+    if (audio && to > from) { b.cur = to; if (b.status !== "reading" && b.status !== "finished") startReading(b); }
+    upsertBook(b); closeSheet(); hap("success"); toast(tf("Saved · {0} min", num(min)));
+    if (audio && tot(b) && b.cur >= tot(b)) setTimeout(() => openFinish(b.id), 300); else render(); };
+}
+
 /* ---------- Reading session ---------- */
 let SES = null; try { SES = JSON.parse(localStorage.getItem("bt2-session") || "null"); } catch (e) {}
 const saveSes = () => { try { SES ? localStorage.setItem("bt2-session", JSON.stringify(SES)) : localStorage.removeItem("bt2-session"); } catch (e) {} };
@@ -83,15 +100,28 @@ const sesMs = () => SES ? SES.acc + (SES.run ? Date.now() - SES.t0 : 0) : 0;
 function startSession(id) {
   const b = book(id); if (!b) return;
   if (SES && SES.book !== id) { toast(t("Finish your current session first")); return go("session/" + SES.book); }
-  if (!SES) { SES = { book: id, t0: Date.now(), acc: 0, run: true, from: +b.cur || 0, page: +b.cur || 0 }; saveSes(); if (b.status !== "reading") startReading(b); hap("success"); }
-  try { BT && BT.sessionNotif && BT.sessionNotif(JSON.stringify({ title: b.title, page: SES.page, base: Date.now() - sesMs(), run: SES.run, goal: DB.settings.dailyMin })); } catch (e) {}
+  if (!SES && b.unit === "minutes") return logListening(id);
+  if (!SES) READY = null;
   go("session/" + id);
 }
+let READY = null;
+function beginSession(b) {
+  SES = { book: b.id, t0: Date.now(), acc: 0, run: true, from: READY != null ? READY : +b.cur || 0, page: READY != null ? READY : +b.cur || 0 }; READY = null; saveSes();
+  if (b.status !== "reading") startReading(b); hap("success"); notifUpdate(b); render();
+}
 SCREENS.session = id => {
-  const b = book(id); if (!b || !SES) return SCREENS.home();
+  const b = book(id); if (!b) return SCREENS.home();
+  if (!SES || SES.book !== id) { if (READY == null) READY = +b.cur || 0;
+    return `<section class="screen session">${`<div class="glow low" aria-hidden="true">${coverHTML(b)}</div>`}${statusBar()}
+    <header class="top"><a class="round" href="#home" onclick="READY=null" aria-label="${t("Back")}">${ico("back", 20, 2.4)}</a><span class="sub" dir="auto">${esc(b.title)}</span><span style="width:48px"></span></header>
+    <div class="ring big idle"><div><b>0:00</b><span>${tf("Goal: {0} min", num(DB.settings.dailyMin))}</span></div></div>
+    <div class="card pager"><span class="mut">${t(b.unit === "percent" ? "Starting at (%)" : "Starting page")}</span>
+      <div class="pg"><button class="round lg" data-rp="-1" aria-label="${t("One back")}">−</button><div><b id="rpv">${num(READY)}</b></div><button class="round lg" data-rp="1" aria-label="${t("One forward")}">+</button></div></div>
+    <div class="pad"><button class="btn pri big full" id="goS">${ico("play", 18)}<span>${t("Start session")}</span></button></div>
+    <p class="hint">${t("The timer only runs while you read. Pause any time.")}</p>
+  </section>`; }
   return `<section class="screen session">${b ? `<div class="glow low" aria-hidden="true">${coverHTML(b)}</div>` : ""}${statusBar()}
-    <header class="top"><a class="round" href="#home" aria-label="${t("Minimise")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a><span class="sub" dir="auto">${esc(b.title)}</span><span style="width:48px"></span></header>
-    <div class="seg kind" role="tablist"><button class="${b.unit !== "minutes" ? "on" : ""}" data-kind="read">${ico("book", 16)}<span>${t("Reading")}</span></button><button class="${b.unit === "minutes" ? "on" : ""}" data-kind="audio">${ico("head", 16)}<span>${t("Audiobook")}</span></button></div>
+    <header class="top"><a class="round" href="#home" aria-label="${t("Minimise")}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></a><span class="sub" dir="auto">${tf("Reading {0}", esc(b.title))}</span><span style="width:48px"></span></header>
     <div class="ring big" id="ring"><div><b id="clock">0:00</b><span>${tf("of your {0} min goal", num(DB.settings.dailyMin))}</span></div></div>
     <div class="card pager"><span class="mut">${t(b.unit === "percent" ? "Percent read" : b.unit === "minutes" ? "Minutes listened" : "Page you're on")}</span>
       <div class="pg"><button class="round lg" data-pg="-1" aria-label="${t("One back")}">−</button><div><b id="pgv">${num(SES.page)}</b><span class="delta" id="pgd"></span></div><button class="round lg pri" data-pg="1" aria-label="${t("One forward")}">+</button></div></div>
@@ -101,7 +131,9 @@ SCREENS.session = id => {
 };
 let sesTimer = null;
 SCREENS.session.after = id => {
-  const b = book(id); if (!b || !SES) return;
+  const b = book(id); if (!b) return;
+  if (!SES || SES.book !== id) { document.querySelectorAll("[data-rp]").forEach(x => x.onclick = () => { READY = Math.max(0, READY + +x.dataset.rp); $("#rpv").textContent = num(READY); hap(); });
+    const g = $("#goS"); if (g) g.onclick = () => beginSession(b); return; }
   const tick = () => { const ms = sesMs(), m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, c = $("#clock"); if (!c) { clearInterval(sesTimer); return; }
     c.textContent = (m >= 60 ? Math.floor(m / 60) + ":" + pad(m % 60) : m) + ":" + pad(s); $("#ring").style.setProperty("--p", Math.min(100, ms / 600 / DB.settings.dailyMin)); };
   clearInterval(sesTimer); sesTimer = setInterval(tick, 1000); tick();
@@ -110,16 +142,13 @@ SCREENS.session.after = id => {
   document.querySelectorAll("[data-pg]").forEach(x => x.onclick = () => { SES.page = Math.max(0, SES.page + +x.dataset.pg); saveSes(); hap(); showPg(); notifUpdate(b); });
   $("#pause").onclick = () => { if (SES.run) { SES.acc += Date.now() - SES.t0; SES.run = false; } else { SES.t0 = Date.now(); SES.run = true; } saveSes(); hap(); notifUpdate(b); render(); };
   $("#endS").onclick = () => endSession();
-  document.querySelectorAll("[data-kind]").forEach(x => x.onclick = () => { const audio = x.dataset.kind === "audio"; if (audio === (b.unit === "minutes")) return;
-    switchUnit(b, audio ? "minutes" : (b.printUnit || "pages")); hap();
-    const sync = () => { SES.from = SES.page = +b.cur || 0; saveSes(); notifUpdate(b); render(); };
-    if (b.unit !== "percent" && !tot(b)) askPages(b, () => { sync(); }, audio); else sync(); });
+
   $("#capQ").onclick = () => captureQuote(b.id);
 };
 function notifUpdate(b) { try { BT && BT.sessionNotif && BT.sessionNotif(JSON.stringify({ title: b.title, page: SES.page, base: Date.now() - sesMs(), run: SES.run, goal: DB.settings.dailyMin })); } catch (e) {} }
 function endSession() {
   if (!SES) return; const b = book(SES.book); const min = Math.max(1, Math.round(sesMs() / 60000));
-  if (b) setProgress(b, SES.page, { session: { min, unit: b.unit, kind: b.unit === "minutes" ? "audio" : "read" } });
+  if (b) setProgress(b, SES.page, { session: { min, unit: b.unit, kind: "read" } });
   SES = null; saveSes(); clearInterval(sesTimer); try { BT && BT.sessionNotifEnd && BT.sessionNotifEnd(); } catch (e) {}
   hap("success"); toast(tf("Saved · {0} min", num(min)));
   if (b && (b.unit === "percent" ? b.cur >= 100 : tot(b) && b.cur >= tot(b))) { go("home"); setTimeout(() => openFinish(b.id), 300); } else go("home");

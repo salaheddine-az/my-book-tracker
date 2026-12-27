@@ -20,7 +20,8 @@ function loadDB() {
   DB.settings = { ...DEFAULT_SETTINGS, ...DB.settings, reminder: { ...DEFAULT_SETTINGS.reminder, ...(DB.settings.reminder || {}) } };
   if (!Array.isArray(DB.order)) DB.order = ["reading", "want", "finished"];
   DB.shelves.forEach(s => { if (!DB.order.includes(s.id)) DB.order.push(s.id); });
-  DB.books.forEach(b => { if (b.unit === "minutes" && b.audioMin == null) b.audioMin = +b.pages || 0; });
+  if (DB.settings.unit === "percent") DB.settings.unit = "pages";
+  DB.books.forEach(b => { if (b.unit === "percent" && +b.pages) { b.cur = Math.round((+b.cur || 0) / 100 * b.pages); b.unit = "pages"; } if (b.unit === "minutes" && b.audioMin == null) b.audioMin = +b.pages || 0; });
 }
 let saveTimer = null;
 function saveDB(now) {

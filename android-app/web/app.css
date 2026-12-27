@@ -222,3 +222,4 @@ html[data-theme=light] .chip.edc{background:rgba(255,252,246,.7);color:#1F1A15;b
 .qcard{display:block;margin:12px 20px 0;padding:16px 18px;color:inherit;text-decoration:none}.qcard .ql{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--y)}.qcard p{margin:8px 0 6px;font-size:15px;line-height:1.5}.qcard .mut{font-size:12px}
 .lrow.dr .handle{flex:none;align-self:center;font-size:22px;line-height:1;color:var(--mute);padding:14px 6px 14px 14px;touch-action:none;cursor:grab;user-select:none}
 .lrow.dragging{position:relative;z-index:5;box-shadow:0 14px 34px rgba(0,0,0,.28);background:var(--bg);border-radius:16px}.lrow.dragging .handle{color:var(--y)}
+.ring.idle{opacity:.75}.sesact{margin:4px 0 10px}.sesact .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
