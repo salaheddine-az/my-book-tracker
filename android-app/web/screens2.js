@@ -256,12 +256,16 @@ function bookMenu(b) {
   const el = openSheet(`<h3 class="sh-t" dir="auto">${esc(b.title)}</h3><div class="menu">
     <button data-a="edit">${ico("edit", 20)}<span>${t("Edit details")}</span></button><button data-a="cover">${ico("cam", 20)}<span>${t("Change cover photo")}</span></button>
     ${b.status !== "finished" ? `<button data-a="finish">${ico("check", 20)}<span>${t("Mark as finished")}</span></button>` : ""}${b.status === "reading" ? `<button data-a="dnf">${ico("x", 20)}<span>${t("Did not finish")}</span></button>` : ""}
-    <button data-a="listen">${ico("head", 20)}<span>${t("Log audiobook listening")}</span></button><button data-a="share">${ico("share", 20)}<span>${t("Share card")}</span></button><button data-a="del" class="red">${ico("trash", 20)}<span>${t("Remove from library")}</span></button></div><input type="file" accept="image/*" id="coverFile" hidden>`);
+    ${b.unit === "minutes" ? `<button data-a="topages">${ico("book", 20)}<span>${t("Track as a book (pages)")}</span></button>` : `<button data-a="toaudio">${ico("head", 20)}<span>${t("Track as an audiobook (minutes)")}</span></button>`}<button data-a="listen">${ico("head", 20)}<span>${t("Log audiobook listening")}</span></button><button data-a="share">${ico("share", 20)}<span>${t("Share card")}</span></button><button data-a="del" class="red">${ico("trash", 20)}<span>${t("Remove from library")}</span></button></div><input type="file" accept="image/*" id="coverFile" hidden>`);
   const f = el.querySelector("#coverFile");
   f.onchange = async () => { const file = f.files[0]; if (!file) return; const blob = await shrink(file); const id = await saveCoverBlob(blob); if (id) { b.cover = id; upsertBook(b); closeSheet(); render(); hap("success"); } };
   el.querySelectorAll("[data-a]").forEach(x => x.onclick = () => { const a = x.dataset.a;
     if (a === "cover") return f.click(); closeSheet(true);
     if (a === "listen") return logListening(b.id);
+    if (a === "topages" || a === "toaudio") { const audio = a === "toaudio", p0 = pct(b);
+      if (!audio && b.audioMin != null && +b.audioMin === +b.pages) { b.unit = "pages"; upsertBook(b); } else switchUnit(b, audio ? "minutes" : (b.printUnit === "percent" ? "pages" : b.printUnit || "pages"));
+      hap("success"); toast(t(audio ? "Now tracked as an audiobook" : "Now tracked in pages"));
+      if (!tot(b)) return askPages(b, () => { b.cur = Math.round(p0 / 100 * tot(b)); upsertBook(b); render(); }, audio); return render(); }
     if (a === "edit") editBook(b); else if (a === "finish") openFinish(b.id); else if (a === "share") shareCard(b);
     else if (a === "dnf") { b.status = "dnf"; upsertBook(b); render(); } else if (a === "del" && confirm(tf("Remove \"{0}\" from your library?", b.title))) { removeBook(b.id); go("library"); } });
 }
