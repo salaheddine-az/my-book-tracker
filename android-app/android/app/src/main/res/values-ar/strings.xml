@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">ورّاق</string>
+    <string name="widget_reading">أقرأ الآن</string>
+    <string name="widget_streak">سلسلة القراءة</string>
+    <string name="sc_add">أضف كتاباً</string>
+    <string name="sc_scan">امسح الباركود</string>
+    <string name="sc_read">تابع القراءة</string>
+</resources>

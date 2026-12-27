@@ -101,7 +101,7 @@ SCREENS.settings = () => {
       <div class="srow2"><span class="grow">${t("Daily reminder")}<span class="mut sm2">${t("Only if you haven't read that day")}</span></span><input type="time" id="rt" value="${esc(s.reminder.time)}" aria-label="${t("Reminder time")}">${sw("rm", s.reminder.on)}</div></div>
     <p class="lab2">${t("LANGUAGE")}</p><div class="card list"><div class="srow2">${seg("lang", [["en", "English"], ["ar", "العربية"]])}</div></div>
     <p class="lab2">${t("BACKUP")}</p><div class="card list">
-      <div class="srow2"><span class="grow">${t("Weekly backup")}<span class="mut sm2">${BT ? t("Saved to Downloads › My Book Tracker") : t("Works in the Android app")}${DB.lastBackup ? " · " + tf("last {0}", fmtDate(DB.lastBackup, { day: "numeric", month: "short" })) : ""}</span>${DB.backupError ? `<span class="mut sm2 red">${t("The last backup didn't work. Try Back up now.")}</span>` : ""}</span>${sw("ab", s.autoBackup)}</div></div>
+      <div class="srow2"><span class="grow">${t("Weekly backup")}<span class="mut sm2">${BT ? t("Saved to Downloads › Warraq") : t("Works in the Android app")}${DB.lastBackup ? " · " + tf("last {0}", fmtDate(DB.lastBackup, { day: "numeric", month: "short" })) : ""}</span>${DB.backupError ? `<span class="mut sm2 red">${t("The last backup didn't work. Try Back up now.")}</span>` : ""}</span>${sw("ab", s.autoBackup)}</div></div>
     <div class="row2 pad"><button class="btn glass grow" id="bnow">${t("Back up now")}</button><button class="btn glass grow" id="exp">${t("Export or share")}</button></div>
     <p class="mut c sm2">${t("Your library is stored on this phone. To move to a new phone, restore the backup file there.")}</p>
   </section>`;
@@ -117,8 +117,8 @@ SCREENS.settings.after = () => {
     hap("success"); toast(r.replaced ? t("Backup restored") : tf("Imported {0} books · {1} already here", num(r.added), num(r.skipped)));
     applyTheme(); render(); toast(t("Finding covers…")); fillMissing(() => { if (["library", "home"].includes(ROUTE.name)) render(); }); });
   $("#ab").onclick = () => { DB.settings.autoBackup = !DB.settings.autoBackup; saveDB(true); hap(); render(); };
-  $("#bnow").onclick = async () => { if (!BT) return $("#exp").click(); const ok = await autoBackup(true); hap(ok ? "success" : ""); toast(ok ? t("Backed up to Downloads › My Book Tracker") : t("The backup didn't work. Check your storage and try again.")); render(); };
-  $("#exp").onclick = async () => { const data = await exportBackup(), name = "my-book-tracker-backup-" + today() + ".json";
+  $("#bnow").onclick = async () => { if (!BT) return $("#exp").click(); const ok = await autoBackup(true); hap(ok ? "success" : ""); toast(ok ? t("Backed up to Downloads › Warraq") : t("The backup didn't work. Check your storage and try again.")); render(); };
+  $("#exp").onclick = async () => { const data = await exportBackup(), name = "warraq-backup-" + today() + ".json";
     if (BT && BT.saveFile) { BT.saveFile(name, btoa(unescape(encodeURIComponent(data))), "application/json"); } else { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = name; a.click(); } };
 };
 

@@ -279,7 +279,7 @@ public class MainActivity extends Activity {
             io.execute(() -> {
                 try {
                     HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                    c.setInstanceFollowRedirects(true); c.setConnectTimeout(12000); c.setReadTimeout(20000); c.setRequestProperty("User-Agent", "MyBookTracker/2.0");
+                    c.setInstanceFollowRedirects(true); c.setConnectTimeout(12000); c.setReadTimeout(20000); c.setRequestProperty("User-Agent", "Warraq/3.1");
                     if (c.getResponseCode() != 200) { callback(cb, ""); return; }
                     byte[] data; try (InputStream in = c.getInputStream()) { data = readAll(in); }
                     if (data.length < 1500) { callback(cb, ""); return; }
@@ -365,26 +365,26 @@ public class MainActivity extends Activity {
                 return out;
             } catch (Exception e) { return ""; }
         }
-        /* weekly backup: one file in Downloads/My Book Tracker, replaced each time */
+        /* weekly backup: one file in Downloads/Warraq, replaced each time */
         @JavascriptInterface public String autoBackup(String json) {
             try {
-                byte[] bytes = json.getBytes(StandardCharsets.UTF_8); String name = "my-book-tracker-backup.json";
+                byte[] bytes = json.getBytes(StandardCharsets.UTF_8); String name = "warraq-backup.json";
                 if (Build.VERSION.SDK_INT >= 29) {
                     android.content.SharedPreferences p = getSharedPreferences("bt", MODE_PRIVATE);
-                    String saved = p.getString("backupUri", "");
+                    String saved = p.getString("backupUriW", "");
                     if (!saved.isEmpty()) {
                         try (OutputStream o = getContentResolver().openOutputStream(Uri.parse(saved), "wt")) { if (o != null) { o.write(bytes); return "ok"; } }
-                        catch (Exception gone) { p.edit().remove("backupUri").apply(); }
+                        catch (Exception gone) { p.edit().remove("backupUriW").apply(); }
                     }
                     ContentValues v = new ContentValues();
                     v.put(MediaStore.Downloads.DISPLAY_NAME, name); v.put(MediaStore.Downloads.MIME_TYPE, "application/json");
-                    v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/My Book Tracker");
+                    v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Warraq");
                     Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                     if (u == null) return "Downloads isn't available";
                     try (OutputStream o = getContentResolver().openOutputStream(u)) { if (o == null) return "Couldn't write the file"; o.write(bytes); }
-                    p.edit().putString("backupUri", u.toString()).apply();
+                    p.edit().putString("backupUriW", u.toString()).apply();
                 } else {
-                    File dir = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "My Book Tracker"); if (!dir.mkdirs() && !dir.isDirectory()) return "No storage";
+                    File dir = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "Warraq"); if (!dir.mkdirs() && !dir.isDirectory()) return "No storage";
                     try (FileOutputStream o = new FileOutputStream(new File(dir, name))) { o.write(bytes); }
                 }
                 return "ok";

@@ -233,3 +233,4 @@ html[data-theme=light] .chip.edc{background:rgba(255,252,246,.7);color:#1F1A15;b
 .sm2.red{color:#E5484D}
 .stats4 b.wrap{white-space:normal;font-size:13px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .tiles3 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}[dir=rtl] .tiles3 b{font-size:19px}
+#splash .sp-in{display:grid;justify-items:center;gap:6px}#splash b{font:600 26px/1 Sora,sans-serif;letter-spacing:-.02em;color:var(--ink);margin-top:10px}#splash span{font:500 17px 'Readex Pro',sans-serif;color:var(--y)}

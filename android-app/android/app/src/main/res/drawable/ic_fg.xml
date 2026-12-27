@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Warraq mark: a reed-pen nib above a line of ink. Drawn on a 100 grid, placed in the icon's safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="23" android:translateY="22" android:scaleX="0.62" android:scaleY="0.62">
+        <path android:pathData="M50,16 L64,50 C64,61 58,69 50,73 C42,69 36,61 36,50 Z" android:fillColor="#00000000" android:strokeColor="#FFF5F3EF" android:strokeWidth="4" android:strokeLineJoin="round"/>
+        <path android:pathData="M50,49 L50,66" android:strokeColor="#FFF5F3EF" android:strokeWidth="3.5" android:strokeLineCap="round"/>
+        <path android:pathData="M46,44 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" android:fillColor="#FFFF8A66"/>
+        <path android:pathData="M24,84 C38,78 60,90 76,81" android:fillColor="#00000000" android:strokeColor="#FFFF8A66" android:strokeWidth="4" android:strokeLineCap="round"/>
+    </group>
+</vector>

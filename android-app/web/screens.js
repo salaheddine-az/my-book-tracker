@@ -245,7 +245,7 @@ async function shareCard(b) {
   x.fillStyle = "#fff"; x.font = "800 60px Sora, 'Readex Pro'"; x.direction = dirOf(b.title); x.fillText(b.title.length > 30 ? b.title.slice(0, 29) + "…" : b.title, W / 2, cy + ch + 100);
   x.fillStyle = "#B8BBC4"; x.font = "400 32px Sora, 'Readex Pro'"; x.fillText(b.author || "", W / 2, cy + ch + 156);
   if (b.rating) { x.fillStyle = "#FFC857"; x.font = "46px sans-serif"; x.direction = "ltr"; x.fillText("★".repeat(Math.floor(b.rating)) + (b.rating % 1 ? "½" : ""), W / 2, cy + ch + 226); }
-  x.fillStyle = "#8B8F99"; x.font = "600 28px Sora"; x.fillText("My Book Tracker", W / 2, H - 60);
+  x.fillStyle = "#8B8F99"; x.font = "600 28px Sora, 'Readex Pro'"; x.direction = "ltr"; x.fillText("Warraq · ورّاق", W / 2, H - 60);
   const data = c.toDataURL("image/png").split(",")[1];
   if (BT && BT.shareImage) BT.shareImage(data, "finished.png"); else { const a = document.createElement("a"); a.href = "data:image/png;base64," + data; a.download = "finished.png"; a.click(); }
 }

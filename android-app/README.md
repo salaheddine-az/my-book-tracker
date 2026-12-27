@@ -1,4 +1,4 @@
-# My Book Tracker for Android
+# Warraq (ورّاق) for Android
 
 - `web/` is the app's interface (HTML, CSS, JavaScript). It runs inside the Android app.
 - `android/` is the Android shell (Java): storage, widgets, the reading-session notification,

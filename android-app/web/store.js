@@ -1,4 +1,4 @@
-/* Data for My Book Tracker (Android). Everything lives on the phone in one JSON file (via the BT bridge),
+/* Data for Warraq (Android). Everything lives on the phone in one JSON file (via the BT bridge),
    or in localStorage when the page is opened in a plain browser for testing. Covers are saved as files. */
 "use strict";
 const BT = window.BT || null;
