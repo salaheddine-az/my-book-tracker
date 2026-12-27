@@ -7,6 +7,7 @@ SCREENS.library = arg => {
   const shelves = allShelves(), cur = arg || "all", sh = shelves.find(s => s.id === cur);
   let list = cur === "all" ? DB.books.slice() : sh ? shelfBooks(sh) : DB.books.slice();
   list.sort((a, b) => (a.status === "reading" ? -1 : 0) - (b.status === "reading" ? -1 : 0) || (b.touched || 0) - (a.touched || 0));
+  if (cur === "want") list.sort((a, b) => (a.added || 0) - (b.added || 0));
   const chip = (id, label, n, color) => `<a class="chip ${cur === id ? "on" : ""}" href="#library/${id}" data-shelf="${id}">${color ? `<i class="dot" style="background:${color}"></i>` : ""}<span dir="auto">${esc(t(label))}</span> <span class="n">${num(n)}</span></a>`;
   const row = b => `<div class="lrow" data-id="${b.id}"><div class="lact"><button data-st="finished" data-b="${b.id}" class="fin">${ico("check", 20, 2.6)}<span>${t("Finished")}</span></button><button data-st="${b.status === "reading" ? "want" : "reading"}" data-b="${b.id}" class="rd">${b.status === "reading" ? ico("lib", 20) : ico("play", 20)}<span>${t(b.status === "reading" ? "Want to read" : "Reading")}</span></button></div>
     <button class="lmain" data-open="${b.id}">${coverHTML(b, "sm")}<span class="ltxt"><b dir="auto">${esc(b.title)}</b><span class="mut" dir="auto">${esc(b.author)}${statusLine(b)}</span>${b.status === "reading" ? `<span class="bar sm"><i style="width:${pct(b)}%"></i></span>` : b.rating ? `<span class="rt">${starsText(b.rating)}</span>` : ""}</span>${b.status === "reading" ? `<span class="mut">${Math.round(pct(b))}%</span>` : ""}</button></div>`;

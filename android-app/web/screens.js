@@ -7,7 +7,7 @@ const statusBar = () => '<div class="sb-pad" aria-hidden="true"></div>';
 SCREENS.home = () => {
   const r = reading(), y = new Date().getFullYear(), hr = new Date().getHours();
   const greet = t(hr < 12 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening") + (DB.settings.name ? (DB.settings.lang === "ar" ? "، " : ", ") + esc(DB.settings.name) : "");
-  const next = DB.books.filter(b => b.status === "want").sort((a, b) => (b.added || 0) - (a.added || 0)).slice(0, 10);
+  const next = DB.books.filter(b => b.status === "want").sort((a, b) => (a.added || 0) - (b.added || 0)).slice(0, 10);
   const first = r[0];
   const stage = first ? `<div class="glow" aria-hidden="true" id="homeGlow">${coverHTML(first)}</div>` : '<div class="glow empty" aria-hidden="true"></div>';
   const items = r.map(b => { const hl = hoursLeft(b); return `<div class="st-item" data-id="${b.id}">
