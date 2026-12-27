@@ -24,6 +24,8 @@ function loadDB() {
   if (!DB.fix24) { DB.fix24 = 1; DB.settings.unit = "pages";
     DB.books.forEach(b => { if (b.unit === "minutes" && !b.imported && !DB.sessions.some(s => s.book === b.id && s.kind === "audio" && s.sec !== undefined)) {
       if (b.audioMin == null || +b.audioMin === +b.pages) { b.unit = "pages"; delete b.audioMin; DB.sessions.forEach(s => { if (s.book === b.id && s.unit === "minutes") { s.unit = "pages"; s.kind = "read"; } }); } } }); }
+  DB.books.forEach(b => { if (!b.gfix) { b.gfix = 1; if (!b.tags && (b.genres || []).length) b.tags = b.genres.slice(); applyTags(b); } });
+  if (DB.settings.autoBackup == null) DB.settings.autoBackup = true;
   DB.books.forEach(b => { if (b.unit === "percent" && +b.pages) { b.cur = Math.round((+b.cur || 0) / 100 * b.pages); b.unit = "pages"; } if (b.unit === "minutes" && b.audioMin == null) b.audioMin = +b.pages || 0; });
 }
 let saveTimer = null;
@@ -33,6 +35,73 @@ function saveDB(now) {
   if (now) go(); else saveTimer = setTimeout(go, 200);
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveDB(true); });
+
+/* ---------- genres and series from library tags ---------- */
+/* Online libraries tag books with hundreds of loose subjects ("franchise:Red Rising", "Large type books").
+   These rules turn them into a short list of real genres. Order matters: the first rules win ties. */
+const GENRE_RULES = [
+  ["Science fiction", /science.?fiction|sci-?fi|ciencia.?ficci|science-fiction|space opera|cyberpunk|dystopi|time travel|خيال علمي/i],
+  ["Fantasy", /fantas(y|ía|ie)|epic fantasy|magic|wizard|dragons?\b|fairies|faerie|sorcer|فانتازيا/i],
+  ["Romance", /romance|romántic|love stor|man-woman relationships|romantic|رومانس/i],
+  ["Thriller", /thriller|suspense|espionage|spy stor/i],
+  ["Mystery & crime", /myster|detective|crime|murder|whodunit|noir|بوليسي/i],
+  ["Horror", /horror|ghost stor|vampire|zombie|رعب/i],
+  ["Historical fiction", /historical fiction|history.*fiction|novela histórica/i],
+  ["Classics", /classic|clásico/i],
+  ["Young adult", /young adult|teen fiction|juvenile fiction|ya fiction|joven adulto/i],
+  ["Children's", /children|juvenile literature|picture book/i],
+  ["Graphic novels", /comic|graphic novel|manga|bande dessinée/i],
+  ["Poetry", /poetry|poems|poesía|شعر/i],
+  ["Biography & memoir", /biograph|memoir|autobiograph|سيرة/i],
+  ["Self-help", /self-help|self-improvement|self-actuali|self-reali|personal (development|growth)|\bhabit|motivation|success|تنمية بشرية|تطوير الذات/i],
+  ["Business", /business|economics|management|entrepreneur|leadership|finance|investing/i],
+  ["Psychology", /psycholog|علم النفس/i],
+  ["Philosophy", /philosoph|فلسفة/i],
+  ["Religion & spirituality", /religio|islam|christian|spiritual|quran|qur'an|bible|theolog|إسلام|دين/i],
+  ["History", /^history|world war|history$|\bhistory of\b|historia|تاريخ/i],
+  ["Science", /^science$|^science \/|popular science|physics|biology|astronomy|chemistry|neuroscience|evolution|cosmology/i],
+  ["Humour", /humou?r|comedy|satire/i],
+  ["Adventure", /adventure|aventura/i],
+  ["Literary fiction", /literary fiction|^literature$|literary|(arabic|middle east|egyptian|english|american|french|russian|japanese|brazilian|portuguese|spanish|german|italian|turkish|persian) (fiction|literature)|أدب|رواي/i],
+];
+const NONFICTION = new Set(["Biography & memoir", "Self-help", "Business", "Psychology", "Philosophy", "Religion & spirituality", "History", "Science"]);
+const NOISE = /^(nyt:|award:|collectionid:|form:|place:|person:|time:|franchise:|series:|serie:|lang:)|large type|new york times|accessible book|protected daisy|in library|open library|staff pick|reviewed|long now|bestseller|^readers$|translations? (into|from)|reading level|audiobook/i;
+/* Every tag votes for one genre. Strong tags (like "SELF-HELP / Personal Growth") and early tags count more.
+   A few stray tags (a comic edition, one "Islam" tag on a novel) cannot outvote the rest. */
+function cleanGenres(tags) {
+  const list = (tags || []).map(String), score = {};
+  list.forEach((s, i) => {
+    const ex = s.match(/^genre:(.+)$/i);
+    if (ex) { GENRE_RULES.forEach(([g, re]) => { if (re.test(ex[1])) score[g] = (score[g] || 0) + 5; }); return; }
+    if (NOISE.test(s)) return;
+    const w = (/ \/ /.test(s) || (s === s.toUpperCase() && /[A-Z]{3}/.test(s)) ? 2 : 1) + (i < 12 ? 1 : 0);
+    for (const [g, re] of GENRE_RULES) if (re.test(s)) { score[g] = (score[g] || 0) + w; break; }
+  });
+  const order = GENRE_RULES.map(r => r[0]);
+  let gs = Object.keys(score).sort((a, b) => score[b] - score[a] || order.indexOf(a) - order.indexOf(b));
+  if (!gs.length) return list.some(s => !NOISE.test(s) && /^fiction$|\bfiction\b|novels?$|ficción|روايات/i.test(s)) ? ["Fiction"] : [];
+  const top = score[gs[0]], fictionTop = !NONFICTION.has(gs[0]);
+  gs = gs.filter(g => score[g] >= Math.max(2, top * 0.34))
+    .filter(g => g === gs[0] || (fictionTop ? !NONFICTION.has(g) || score[g] >= top : NONFICTION.has(g) || score[g] >= top))
+    .filter(g => g !== "Graphic novels" || score[g] >= 4 || g === gs[0])
+    .filter(g => g !== "Children's" || (score[g] >= 3 && !gs.includes("Young adult")) || g === gs[0]);
+  if (gs.length > 1 && (gs[0] === "Young adult" || gs[0] === "Children's")) gs.push(gs.shift());
+  return gs.slice(0, 3);
+}
+/* "series:Red_Rising_Saga" or "Serie:The_Empyrean" -> a series name (and the exact tag, to look the series up) */
+function seriesFromTags(tags) {
+  const ss = (tags || []).map(String).map(s => { const m = s.match(/^series?:\s*(.+)$/i); return m ? { tag: s, name: m[1].replace(/_/g, " ").replace(/\s*;\s*\d+.*$/, "").trim() } : null; }).filter(Boolean);
+  if (!ss.length) return null;
+  return ss.find(s => /saga|series|cycle|chronicles/i.test(s.name)) || ss[0];
+}
+/* "(The Hunger Games, #2)" in a title */
+function seriesFromTitle(title) { const m = String(title || "").match(/\(([^()#]+?),?\s*#\s*(\d+(?:\.\d+)?)\)\s*$/); return m ? { name: m[1].trim(), no: +m[2] } : null; }
+function applyTags(b, tags) {
+  const all = tags && tags.length ? tags : (b.tags || b.genres || []);
+  b.genres = cleanGenres(all);
+  if (!b.series || (!b.series.name && !b.series.none)) { const s = seriesFromTags(all) || seriesFromTitle(b.title); if (s) b.series = { name: s.name, tag: s.tag || "", no: s.no || 0 }; }
+  if (tags && tags.length) b.tags = all.filter(t => !NOISE.test(t)).slice(0, 40).concat(all.filter(t => /^series?:/i.test(t)).slice(0, 3));
+}
 
 /* ---------- books ---------- */
 const book = id => DB.books.find(b => b.id === id);
@@ -56,9 +125,11 @@ function removeBook(id) { DB.books = DB.books.filter(b => b.id !== id); DB.sessi
 function markDay(date, amount) { DB.days[date] = (DB.days[date] || 0) + Math.max(1, amount || 1); }
 function setProgress(b, value, opts = {}) {
   const before = +b.cur || 0; b.cur = Math.max(0, value);
+  const day = opts.date || today();
+  if (b.cur !== before) { b.log = (b.log || []).concat([{ d: day, from: before, to: b.cur }]).slice(-120); }
   if (b.status !== "reading" && b.status !== "finished") { b.status = "reading"; if (!b.started) b.started = today(); }
-  if (b.cur !== before) markDay(today(), b.unit === "pages" ? Math.max(1, b.cur - before) : 1);
-  if (opts.session) DB.sessions.push(Object.assign({ id: uid("s"), book: b.id, date: today(), from: before, to: b.cur }, opts.session));
+  if (b.cur !== before || opts.session) markDay(day, b.unit === "pages" ? Math.max(1, b.cur - before) : 1);
+  if (opts.session) DB.sessions.push(Object.assign({ id: uid("s"), book: b.id, date: opts.date || today(), from: before, to: b.cur }, opts.session));
   upsertBook(b);
 }
 function finishBook(b, rating, review, moods) {
@@ -71,12 +142,39 @@ function startReading(b) { b.status = "reading"; if (!b.started) b.started = tod
 /* ---------- stats ---------- */
 function streak() { let n = 0; const d = new Date(); if (!DB.days[iso(d)]) d.setDate(d.getDate() - 1); while (DB.days[iso(d)]) { n++; d.setDate(d.getDate() - 1); } return n; }
 function bestStreak() { const k = Object.keys(DB.days).sort(); let best = 0, run = 0, prev = null; k.forEach(x => { const d = new Date(x + "T00:00"); run = prev && (d - prev) / 864e5 === 1 ? run + 1 : 1; best = Math.max(best, run); prev = d; }); return best; }
-const finishedIn = y => DB.books.filter(b => b.status === "finished" && (b.finished || "").startsWith(String(y)));
+const finishedIn = y => { const Y = String(y), out = [];
+  DB.books.forEach(b => { (b.reads || []).forEach(r => { if ((r.finished || "").startsWith(Y)) out.push({ ...b, finished: r.finished, rating: r.rating || 0, review: r.review || "", reread: true }); });
+    if (b.status === "finished" && (b.finished || "").startsWith(Y)) out.push(b); });
+  return out; };
+function readAgain(b) {
+  b.reads = (b.reads || []).concat([{ started: b.started || "", finished: b.finished || "", rating: b.rating || 0, review: b.review || "", moods: b.moods || [] }]);
+  b.status = "reading"; b.started = today(); b.finished = ""; b.rating = 0; b.review = ""; b.moods = []; b.cur = 0; b.log = []; upsertBook(b);
+}
 const pagesOn = date => DB.sessions.filter(s => s.date === date && s.unit !== "minutes").reduce((a, s) => a + Math.max(0, (s.to || 0) - (s.from || 0)), 0) || (typeof DB.days[date] === "number" && DB.days[date] > 1 ? DB.days[date] : 0);
 const pagesInYear = y => finishedIn(y).reduce((a, b) => a + (+b.pages || 0), 0);
-function pace(b) { const ss = DB.sessions.filter(s => s.book === b.id && s.to > s.from); const days = new Set(ss.map(s => s.date)).size; const pages = ss.reduce((a, s) => a + s.to - s.from, 0); return days >= 3 ? Math.max(5, pages / days) : 0; }
-function finishEta(b) { const p = pace(b) || 30, left = pagesLeft(b); if (!left) return null; const d = new Date(); d.setDate(d.getDate() + Math.ceil(left / p)); return { date: d, perDay: Math.round(p) }; }
-const hoursLeft = b => { if (b.unit === "minutes") { const m = Math.max(0, tot(b) - (+b.cur || 0)); return m / 60; } return pagesLeft(b) / 45; };
+/* how far you moved, per day, for one book (from the progress log; older books fall back to sessions) */
+function progressDays(b) {
+  const m = {}; const src = (b.log && b.log.length) ? b.log : DB.sessions.filter(s => s.book === b.id && sesKind(s) === (b.unit === "minutes" ? "audio" : "read"));
+  src.forEach(e => { const d = e.to - e.from; if (d > 0) m[e.d || e.date] = (m[e.d || e.date] || 0) + d; }); return m;
+}
+/* your reading speed in pages per hour, from timed sessions (this book first, then all books) */
+function readSpeed(b) {
+  const calc = ss => { const ok = ss.filter(s => sesKind(s) === "read" && s.unit !== "percent" && +s.min >= 3 && s.to > s.from); const min = ok.reduce((a, s) => a + +s.min, 0), pg = ok.reduce((a, s) => a + s.to - s.from, 0); return min >= 30 && pg > 0 ? pg / min * 60 : 0; };
+  return (b && calc(DB.sessions.filter(s => s.book === b.id))) || calc(DB.sessions);
+}
+/* pages (or minutes) a day for this book, only once you have moved on 3 different days */
+function pace(b) {
+  const m = progressDays(b), days = Object.keys(m).sort(); if (days.length < 3) return 0;
+  const recent = days.filter(d => d >= iso(new Date(Date.now() - 13 * 864e5)));
+  if (recent.length >= 2) { const first = recent[0], span = Math.max(1, Math.round((new Date(today() + "T00:00") - new Date(first + "T00:00")) / 864e5) + 1); return recent.reduce((a, d) => a + m[d], 0) / Math.max(span, 3); }
+  const span = Math.max(1, Math.round((new Date(days[days.length - 1] + "T00:00") - new Date(days[0] + "T00:00")) / 864e5) + 1); return days.reduce((a, d) => a + m[d], 0) / Math.max(span, 3);
+}
+function finishEta(b) {
+  const left = b.unit === "minutes" ? Math.max(0, tot(b) - (+b.cur || 0)) : pagesLeft(b); if (!left || !tot(b)) return null;
+  const p = pace(b); if (!p) return null;
+  const d = new Date(); d.setDate(d.getDate() + Math.max(1, Math.ceil(left / p))); return { date: d, perDay: Math.round(p) };
+}
+const hoursLeft = b => { if (b.unit === "minutes") return Math.max(0, tot(b) - (+b.cur || 0)) / 60; if (!+b.pages) return 0; return pagesLeft(b) / (readSpeed(b) || 45); };
 
 /* ---------- shelves ---------- */
 const allShelves = () => DB.order.map(id => BUILTIN_SHELVES.find(s => s.id === id) || DB.shelves.find(s => s.id === id)).filter(Boolean);
@@ -147,8 +245,29 @@ function importOldBackup(j) {
   if (j.settings && j.settings.yearGoal) DB.settings.goal = +j.settings.yearGoal;
   saveDB(true); return { added, skipped: (j.books || []).length - added };
 }
-function exportBackup() { return JSON.stringify({ app: "my-book-tracker-android", version: 2, exported: new Date().toISOString(), ...DB }, null, 1); }
-function restoreBackup(j) { if (j.app === "book-tracker") return importOldBackup(j); if (j.app === "my-book-tracker-android") { ["books", "sessions", "shelves", "days", "settings", "order"].forEach(k => { if (j[k]) DB[k] = j[k]; }); saveDB(true); return { added: DB.books.length, skipped: 0, replaced: true }; } throw new Error("unknown file"); }
+/* the backup file: everything, plus covers you photographed yourself (online covers can be downloaded again) */
+async function exportBackup() {
+  const books = await Promise.all(DB.books.map(async b => {
+    if (!b.cover || b.coverUrl || b.cover.startsWith("data:") || b.cover.includes("/")) return b;
+    try { const r = await fetch(coverSrc(b)); if (!r.ok) return b; const blob = await r.blob();
+      const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
+      return { ...b, cover: data }; } catch (e) { return b; } }));
+  return JSON.stringify({ app: "my-book-tracker-android", version: 2, exported: new Date().toISOString(), ...DB, books, seriesCache: undefined });
+}
+/* a backup file is written to Downloads once a week, quietly */
+let BACKING = false;
+async function autoBackup(force) {
+  if (!BT || !BT.autoBackup || BACKING || (!force && !DB.settings.autoBackup)) return false;
+  if (!force && DB.lastBackup && Date.now() - DB.lastBackup < 7 * 864e5) return false;
+  if (!DB.books.length) return false;
+  BACKING = true; let r = "";
+  try { const data = await exportBackup(); r = BT.autoBackup(data); if (r === "ok") DB.lastBackup = Date.now(); } catch (e) { r = String(e && e.message || e); } finally { BACKING = false; }
+  if (r !== "ok") { DB.backupError = r || "failed"; saveDB(); return false; }
+  DB.backupError = ""; saveDB(); return true;
+}
+function restoreBackup(j) { if (j.app === "book-tracker") return importOldBackup(j); if (j.app === "my-book-tracker-android") { ["books", "sessions", "shelves", "days", "settings", "order"].forEach(k => { if (j[k]) DB[k] = j[k]; }); DB.books.forEach(b => { if (!b.gfix) { b.gfix = 1; applyTags(b); } });
+    if (BT) DB.books.forEach(b => { if (b.cover && b.cover.startsWith("data:")) { const id = uid("c"); if (BT.putBlob(id, b.cover.split(",")[1]) === "ok") b.cover = id; } });
+    saveDB(true); return { added: DB.books.length, skipped: 0, replaced: true }; } throw new Error("unknown file"); }
 
 /* ---------- what Android shows outside the app (widgets, reminders) ---------- */
 function pushNative() {

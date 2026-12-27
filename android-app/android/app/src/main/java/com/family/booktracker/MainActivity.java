@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
     static final String START = "https://" + HOST + "/assets/index.html";
     static final int REQ_FILE = 41, REQ_PHOTO = 42, REQ_NOTIF = 43;
     static final String CH_SESSION = "session";
+    static java.lang.ref.WeakReference<MainActivity> live;
     WebView web;
     ValueCallback<Uri[]> fileCb;
     String photoCb;
@@ -230,8 +231,8 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
-    @Override protected void onPause() { super.onPause(); web.evaluateJavascript("window.saveDB&&saveDB(true)", null); }
-    @Override protected void onResume() { super.onResume(); if (loaded) { pushAccent(); js("window.render&&render()"); } }
+    @Override protected void onPause() { super.onPause(); live = null; web.evaluateJavascript("window.saveDB&&saveDB(true)", null); }
+    @Override protected void onResume() { super.onResume(); live = new java.lang.ref.WeakReference<>(this); if (loaded) { pushAccent(); js("window.__syncSession&&window.__syncSession();window.render&&render()"); } }
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
@@ -350,23 +351,45 @@ public class MainActivity extends Activity {
                 } catch (Exception e) { toast("Couldn't open the camera."); callback(cb, ""); }
             });
         }
-        /* live reading timer in the notifications and on the lock screen */
-        @JavascriptInterface public void sessionNotif(String json) {
+        /* live reading timer in the notifications and on the lock screen (buttons work without opening the app) */
+        @JavascriptInterface public void sessionNotif(String json) { Session.fromApp(MainActivity.this, json); }
+        @JavascriptInterface public void sessionNotifEnd() { Session.clear(MainActivity.this); }
+        /** what the notification buttons changed since the app last looked ("" if nothing) */
+        @JavascriptInterface public String takeSession() {
+            SesState s = Session.load(MainActivity.this); if (s == null || !s.changed) return "";
             try {
-                JSONObject o = new JSONObject(json);
-                boolean run = o.optBoolean("run", true);
-                Notification.Builder b = new Notification.Builder(MainActivity.this, CH_SESSION)
-                    .setSmallIcon(R.drawable.ic_stat).setContentTitle(o.optString("title") + " · p. " + o.optInt("page"))
-                    .setContentText(run ? "Reading now" : "Paused").setOngoing(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_PROGRESS)
-                    .setVisibility(Notification.VISIBILITY_PUBLIC).setColor(0xFFFF8A66).setContentIntent(openWith("session", 1))
-                    .addAction(new Notification.Action.Builder(Icon.createWithResource(MainActivity.this, R.drawable.ic_stat), run ? "Pause" : "Resume", openWith("session:pause", 2)).build())
-                    .addAction(new Notification.Action.Builder(Icon.createWithResource(MainActivity.this, R.drawable.ic_stat), "+1 page", openWith("session:page", 3)).build())
-                    .addAction(new Notification.Action.Builder(Icon.createWithResource(MainActivity.this, R.drawable.ic_stat), "End", openWith("session:end", 4)).build());
-                if (run) b.setUsesChronometer(true).setWhen(o.optLong("base")).setShowWhen(true); else b.setShowWhen(false);
-                if (canNotify()) getSystemService(NotificationManager.class).notify(7, b.build());
-            } catch (Exception ignored) { }
+                String out = new JSONObject().put("book", s.book).put("page", s.page).put("acc", s.acc).put("t0", s.t0).put("run", s.run)
+                    .put("lastAct", s.lastAct).put("ended", s.ended).toString();
+                if (s.ended != 0) { getSharedPreferences("bt", MODE_PRIVATE).edit().remove("ses").commit(); getSystemService(NotificationManager.class).cancel(Session.ID_DONE); }
+                else { s.changed = false; Session.save(MainActivity.this, s); }
+                return out;
+            } catch (Exception e) { return ""; }
         }
-        @JavascriptInterface public void sessionNotifEnd() { getSystemService(NotificationManager.class).cancel(7); }
+        /* weekly backup: one file in Downloads/My Book Tracker, replaced each time */
+        @JavascriptInterface public String autoBackup(String json) {
+            try {
+                byte[] bytes = json.getBytes(StandardCharsets.UTF_8); String name = "my-book-tracker-backup.json";
+                if (Build.VERSION.SDK_INT >= 29) {
+                    android.content.SharedPreferences p = getSharedPreferences("bt", MODE_PRIVATE);
+                    String saved = p.getString("backupUri", "");
+                    if (!saved.isEmpty()) {
+                        try (OutputStream o = getContentResolver().openOutputStream(Uri.parse(saved), "wt")) { if (o != null) { o.write(bytes); return "ok"; } }
+                        catch (Exception gone) { p.edit().remove("backupUri").apply(); }
+                    }
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Downloads.DISPLAY_NAME, name); v.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+                    v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/My Book Tracker");
+                    Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (u == null) return "Downloads isn't available";
+                    try (OutputStream o = getContentResolver().openOutputStream(u)) { if (o == null) return "Couldn't write the file"; o.write(bytes); }
+                    p.edit().putString("backupUri", u.toString()).apply();
+                } else {
+                    File dir = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "My Book Tracker"); if (!dir.mkdirs() && !dir.isDirectory()) return "No storage";
+                    try (FileOutputStream o = new FileOutputStream(new File(dir, name))) { o.write(bytes); }
+                }
+                return "ok";
+            } catch (Exception e) { return String.valueOf(e.getMessage()); }
+        }
         @JavascriptInterface public void askNotifications() {
             if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                 ui.post(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF));

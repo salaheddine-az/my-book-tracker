@@ -25,17 +25,33 @@ SCREENS.stats = () => {
   const y = new Date().getFullYear(), last = Array.from({ length: 30 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 29 + i); return iso(d); });
   const pv = last.map(pagesOn), mx = Math.max(10, ...pv), tot = pv.reduce((a, b) => a + b, 0), active = pv.filter(Boolean).length;
   const months = Array.from({ length: 12 }, (_, m) => finishedIn(y).filter(b => +b.finished.slice(5, 7) === m + 1).length), mm = Math.max(1, ...months);
-  const mins = DB.sessions.filter(s => s.date.startsWith(y)).reduce((a, s) => a + (+s.min || 0), 0);
-  const g = {}; finishedIn(y).forEach(b => (b.genres || []).slice(0, 1).forEach(x => { const k = x.split(/[\/,]/)[0].trim(); g[k] = (g[k] || 0) + 1; })); const gs = Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const mins = DB.sessions.filter(s => s.date.startsWith(y) && sesKind(s) === "read").reduce((a, s) => a + (+s.min || 0), 0);
+  const g = {}; finishedIn(y).forEach(b => (b.genres || []).slice(0, 1).forEach(x => { const k = x; g[k] = (g[k] || 0) + 1; })); const gs = Object.entries(g).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const rated = DB.books.filter(b => b.rating), avg = rated.length ? rated.reduce((a, b) => a + b.rating, 0) / rated.length : 0;
   return `<section class="screen">${statusBar()}${back()}<h1>${t("Stats & reading pace")}</h1></header>
     <div class="card"><div class="ch"><b>${t("Pages, last 30 days")}</b><span class="mut">${tf("{0} pages", num(tot))}</span></div><div class="bars30">${pv.map((v, i) => `<i style="height:${Math.max(3, v / mx * 100)}%" class="${i === 29 ? "now" : ""}" title="${last[i]}: ${v}"></i>`).join("")}</div>
       <p class="mut">${tf("{0} pages a day on days you read · {1} of 30 days", num(active ? Math.round(tot / active) : 0), num(active))}</p></div>
-    <div class="tiles3"><div><b>${mins >= 60 ? num(Math.round(mins / 60)) + "h" : num(mins) + "m"}</b><span>${t("timed this year")}</span></div><div><b>${avg ? avg.toFixed(1) : "–"}</b><span>${t("average rating")}</span></div><div><b>${num(bestStreak())}</b><span>${t("best streak")}</span></div></div>
+    <div class="tiles3"><div><b>${mins >= 60 ? tf("{0} h", num(Math.round(mins / 60))) : tf("{0} min", num(mins))}</b><span>${t("timed this year")}</span></div><div><b>${avg ? avg.toFixed(1) : "–"}</b><span>${t("average rating")}</span></div><div><b>${num(bestStreak())}</b><span>${t("best streak")}</span></div></div>
+    ${timeStats(last)}
     <div class="card"><div class="ch"><b>${tf("Books finished in {0}", y)}</b></div><div class="bars12">${months.map((v, m) => `<div><i style="height:${Math.max(4, v / mm * 100)}%" class="${m === new Date().getMonth() ? "now" : ""}">${v || ""}</i><span>${fmtDate(new Date(y, m, 1), { month: "narrow" })}</span></div>`).join("")}</div></div>
-    ${gs.length ? `<div class="card"><div class="ch"><b>${t("Top genres")}</b></div>${gs.map(([k, v]) => `<div class="hb"><span dir="auto">${esc(k)}</span><i style="width:${v / gs[0][1] * 100}%"></i><b>${num(v)}</b></div>`).join("")}</div>` : ""}
+    ${gs.length ? `<div class="card"><div class="ch"><b>${t("Top genres")}</b></div>${gs.map(([k, v]) => `<div class="hb"><span dir="auto">${esc(t(k))}</span><i style="width:${v / gs[0][1] * 100}%"></i><b>${num(v)}</b></div>`).join("")}</div>` : ""}
   </section>`;
 };
+
+/* reading time, from the sessions you timed (audiobook listening is not counted here) */
+function timeStats(last) {
+  const rs = DB.sessions.filter(s => sesKind(s) === "read" && +s.min > 0); if (!rs.length) return `<div class="card"><div class="ch"><b>${t("Reading time")}</b></div><p class="mut">${t("Time a reading session and your reading time, speed and habits show up here.")}</p></div>`;
+  const per = last.map(d => rs.filter(s => s.date === d).reduce((a, s) => a + +s.min, 0)), mx = Math.max(15, ...per), total30 = per.reduce((a, b) => a + b, 0);
+  const avg = rs.reduce((a, s) => a + +s.min, 0) / rs.length, spd = readSpeed(null), long = rs.reduce((m, s) => +s.min > +m.min ? s : m, rs[0]), lb = book(long.book);
+  const slots = [["Morning", 5, 12], ["Afternoon", 12, 17], ["Evening", 17, 22], ["Night", 22, 29]], timed = rs.filter(s => s.at);
+  const sm = slots.map(([n, a, z]) => [n, timed.filter(s => { let h = new Date(s.at).getHours(); if (h < 5) h += 24; return h >= a && h < z; }).reduce((x, s) => x + +s.min, 0)]), smx = Math.max(1, ...sm.map(x => x[1]));
+  const best = sm.slice().sort((a, b) => b[1] - a[1])[0];
+  return `<div class="card"><div class="ch"><b>${t("Reading time, last 30 days")}</b><span class="mut">${durText(total30)}</span></div><div class="bars30 tm">${per.map((v, i) => `<i style="height:${Math.max(3, v / mx * 100)}%" class="${i === 29 ? "now" : ""}" title="${last[i]}: ${v} min"></i>`).join("")}</div>
+    <p class="mut">${tf("{0} a day on days you read", durText(per.filter(Boolean).length ? total30 / per.filter(Boolean).length : 0))}</p></div>
+    <div class="tiles3"><div><b>${durText(avg)}</b><span>${t("average session")}</span></div><div><b>${spd ? num(Math.round(spd)) : "–"}</b><span>${t("pages per hour")}</span></div><div><b>${durText(+long.min)}</b><span>${t("longest session")}</span></div></div>
+    ${lb ? `<p class="mut pad sm">${tf("Longest: {0} on {1}", `<span dir="auto">${esc(lb.title)}</span>`, fmtDate(long.date + "T00:00", { day: "numeric", month: "short" }))}</p>` : ""}
+    ${timed.length >= 2 ? `<div class="card"><div class="ch"><b>${t("When you read")}</b><span class="mut">${t({ Morning: "Mostly in the morning", Afternoon: "Mostly in the afternoon", Evening: "Mostly in the evening", Night: "Mostly at night" }[best[0]])}</span></div>${sm.map(([n, v]) => `<div class="hb"><span>${t(n)}</span><i style="width:${v / smx * 100}%"></i><b>${v ? durText(v) : "–"}</b></div>`).join("")}</div>` : ""}`;
+}
 
 /* ---------- Year in review ---------- */
 SCREENS.review = arg => {
@@ -84,8 +100,10 @@ SCREENS.settings = () => {
 
       <div class="srow2"><span class="grow">${t("Daily reminder")}<span class="mut sm2">${t("Only if you haven't read that day")}</span></span><input type="time" id="rt" value="${esc(s.reminder.time)}" aria-label="${t("Reminder time")}">${sw("rm", s.reminder.on)}</div></div>
     <p class="lab2">${t("LANGUAGE")}</p><div class="card list"><div class="srow2">${seg("lang", [["en", "English"], ["ar", "العربية"]])}</div></div>
-    <div class="row2 pad"><button class="btn glass grow" id="exp">${t("Back up & export")}</button></div>
-    <p class="mut c sm2">${t("Your library is stored on this phone. Back it up now and then.")}</p>
+    <p class="lab2">${t("BACKUP")}</p><div class="card list">
+      <div class="srow2"><span class="grow">${t("Weekly backup")}<span class="mut sm2">${BT ? t("Saved to Downloads › My Book Tracker") : t("Works in the Android app")}${DB.lastBackup ? " · " + tf("last {0}", fmtDate(DB.lastBackup, { day: "numeric", month: "short" })) : ""}</span>${DB.backupError ? `<span class="mut sm2 red">${t("The last backup didn't work. Try Back up now.")}</span>` : ""}</span>${sw("ab", s.autoBackup)}</div></div>
+    <div class="row2 pad"><button class="btn glass grow" id="bnow">${t("Back up now")}</button><button class="btn glass grow" id="exp">${t("Export or share")}</button></div>
+    <p class="mut c sm2">${t("Your library is stored on this phone. To move to a new phone, restore the backup file there.")}</p>
   </section>`;
 };
 SCREENS.settings.after = () => {
@@ -98,7 +116,9 @@ SCREENS.settings.after = () => {
     catch (e) { toast(t("That file couldn't be read.")); return; }
     hap("success"); toast(r.replaced ? t("Backup restored") : tf("Imported {0} books · {1} already here", num(r.added), num(r.skipped)));
     applyTheme(); render(); toast(t("Finding covers…")); fillMissing(() => { if (["library", "home"].includes(ROUTE.name)) render(); }); });
-  $("#exp").onclick = () => { const data = exportBackup(), name = "my-book-tracker-backup-" + today() + ".json";
+  $("#ab").onclick = () => { DB.settings.autoBackup = !DB.settings.autoBackup; saveDB(true); hap(); render(); };
+  $("#bnow").onclick = async () => { if (!BT) return $("#exp").click(); const ok = await autoBackup(true); hap(ok ? "success" : ""); toast(ok ? t("Backed up to Downloads › My Book Tracker") : t("The backup didn't work. Check your storage and try again.")); render(); };
+  $("#exp").onclick = async () => { const data = await exportBackup(), name = "my-book-tracker-backup-" + today() + ".json";
     if (BT && BT.saveFile) { BT.saveFile(name, btoa(unescape(encodeURIComponent(data))), "application/json"); } else { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = name; a.click(); } };
 };
 
@@ -118,6 +138,8 @@ function boot() {
   setTimeout(() => { DB.books.filter(b => b.coverUrl && !b.cover).slice(0, 20).forEach(keepCover); fillMissing(() => { if (["library", "home"].includes(ROUTE.name)) render(); }); }, 2500);
   pushNative();
   try { BT && BT.ready && BT.ready(); } catch (e) {}
+  setTimeout(() => window.__syncSession && window.__syncSession(), 300);
+  setTimeout(() => autoBackup(false), 6000);
   const sp = $("#splash"); if (sp) { sp.classList.add("out"); setTimeout(() => sp.remove(), 400); }
 }
 document.addEventListener("DOMContentLoaded", boot);

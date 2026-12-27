@@ -106,7 +106,7 @@ function startSession(id) {
 }
 let READY = null;
 function beginSession(b) {
-  SES = { book: b.id, t0: Date.now(), acc: 0, run: true, from: READY != null ? READY : +b.cur || 0, page: READY != null ? READY : +b.cur || 0 }; READY = null; saveSes();
+  SES = { book: b.id, t0: Date.now(), start: Date.now(), lastAct: Date.now(), acc: 0, run: true, from: READY != null ? READY : +b.cur || 0, page: READY != null ? READY : +b.cur || 0 }; READY = null; saveSes();
   if (b.status !== "reading") startReading(b); hap("success"); notifUpdate(b); render();
 }
 SCREENS.session = id => {
@@ -139,22 +139,45 @@ SCREENS.session.after = id => {
   clearInterval(sesTimer); sesTimer = setInterval(tick, 1000); tick();
   const showPg = () => { $("#pgv").textContent = num(SES.page); const d = SES.page - SES.from; $("#pgd").textContent = d > 0 ? tf("+{0} this session", num(d)) : ""; };
   showPg();
-  document.querySelectorAll("[data-pg]").forEach(x => x.onclick = () => { SES.page = Math.max(0, SES.page + +x.dataset.pg); saveSes(); hap(); showPg(); notifUpdate(b); });
-  $("#pause").onclick = () => { if (SES.run) { SES.acc += Date.now() - SES.t0; SES.run = false; } else { SES.t0 = Date.now(); SES.run = true; } saveSes(); hap(); notifUpdate(b); render(); };
+  document.querySelectorAll("[data-pg]").forEach(x => x.onclick = () => { SES.page = Math.max(0, SES.page + +x.dataset.pg); SES.lastAct = Date.now(); saveSes(); hap(); showPg(); notifUpdate(b); });
+  $("#pause").onclick = () => { togglePause(); hap(); render(); };
+  checkIdle();
   $("#endS").onclick = () => endSession();
 
   $("#capQ").onclick = () => captureQuote(b.id);
 };
-function notifUpdate(b) { try { BT && BT.sessionNotif && BT.sessionNotif(JSON.stringify({ title: b.title, page: SES.page, base: Date.now() - sesMs(), run: SES.run, goal: DB.settings.dailyMin })); } catch (e) {} }
-function endSession() {
-  if (!SES) return; const b = book(SES.book); const min = Math.max(1, Math.round(sesMs() / 60000));
-  if (b) setProgress(b, SES.page, { session: { min, unit: b.unit, kind: "read" } });
+function notifUpdate(b) { if (!SES) return; try { BT && BT.sessionNotif && BT.sessionNotif(JSON.stringify({ book: SES.book, title: b.title, page: SES.page, from: SES.from, acc: SES.acc, t0: SES.t0, run: SES.run, lastAct: SES.lastAct || SES.t0, base: Date.now() - sesMs(), lang: DB.settings.lang })); } catch (e) {} }
+function togglePause(at) { const now = at || Date.now(); if (SES.run) { SES.acc += Math.max(0, now - SES.t0); SES.run = false; } else { SES.t0 = now; SES.run = true; } SES.lastAct = now; saveSes(); const b = book(SES.book); if (b) notifUpdate(b); }
+/* the timer was left running: ask, and offer to stop it at the last time you touched it */
+const IDLE_MS = 60 * 60000;
+function checkIdle() {
+  if (!SES || !SES.run || SHEET) return; const la = SES.lastAct || SES.t0; if (Date.now() - la < IDLE_MS) return;
+  const at = new Date(la).toLocaleTimeString(DB.settings.lang === "ar" ? "ar" : undefined, { hour: "numeric", minute: "2-digit" });
+  const el = openSheet(`<h3 class="sh-t">${t("Still reading?")}</h3><p class="mut">${tf("The timer has been running since you last turned a page at {0}.", at)}</p>
+    <button class="btn pri big full" id="idYes">${t("Yes, keep the time")}</button><button class="btn glass big full" id="idStop">${tf("Stop the clock at {0}", at)}</button><button class="btn txt full" id="idEnd">${tf("End and save until {0}", at)}</button>`);
+  el.querySelector("#idYes").onclick = () => { SES.lastAct = Date.now(); saveSes(); closeSheet(); };
+  el.querySelector("#idStop").onclick = () => { if (SES.run) togglePause(la); closeSheet(); render(); };
+  el.querySelector("#idEnd").onclick = () => { closeSheet(true); endSession({ endAt: la }); };
+}
+/* notification buttons work without opening the app: the app picks up what happened next time it is open */
+window.__syncSession = () => {
+  let s = null; try { s = BT && BT.takeSession ? JSON.parse(BT.takeSession() || "null") : null; } catch (e) {}
+  if (!s || !SES || s.book !== SES.book) { checkIdle(); return; }
+  SES.page = s.page; SES.acc = s.acc; SES.t0 = s.t0; SES.run = s.run; SES.lastAct = s.lastAct; saveSes();
+  if (s.ended) return endSession({ endAt: s.ended });
+  if (ROUTE.name === "session") render(); checkIdle();
+};
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(() => window.__syncSession(), 50); });
+function endSession(o = {}) {
+  if (!SES) return; const b = book(SES.book), end = o.endAt || Date.now();
+  const ms = SES.run ? SES.acc + Math.max(0, end - SES.t0) : SES.acc, min = Math.max(1, Math.round(ms / 60000));
+  if (b) setProgress(b, SES.page, { session: { min, unit: b.unit, kind: "read", at: SES.start || 0 }, date: iso(new Date(end)) });
   SES = null; saveSes(); clearInterval(sesTimer); try { BT && BT.sessionNotifEnd && BT.sessionNotifEnd(); } catch (e) {}
   hap("success"); toast(tf("Saved · {0} min", num(min)));
   if (b && (b.unit === "percent" ? b.cur >= 100 : tot(b) && b.cur >= tot(b))) { go("home"); setTimeout(() => openFinish(b.id), 300); } else go("home");
 }
-window.__sessionAction = a => { if (!SES) return; const b = book(SES.book); if (a === "pause") { if (SES.run) { SES.acc += Date.now() - SES.t0; SES.run = false; } else { SES.t0 = Date.now(); SES.run = true; } saveSes(); if (b) notifUpdate(b); if (ROUTE.name === "session") render(); }
-  else if (a === "page") { SES.page++; saveSes(); if (b) notifUpdate(b); if (ROUTE.name === "session") render(); } else if (a === "end") endSession(); };
+window.__sessionAction = a => { if (!SES) return; const b = book(SES.book); if (a === "pause") { togglePause(); if (ROUTE.name === "session") render(); }
+  else if (a === "page") { SES.page++; SES.lastAct = Date.now(); saveSes(); if (b) notifUpdate(b); if (ROUTE.name === "session") render(); } else if (a === "end") endSession(); };
 
 /* ---------- Capture a quote (camera + on-device text recognition) ---------- */
 async function captureQuote(id) {
