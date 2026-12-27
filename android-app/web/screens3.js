@@ -90,15 +90,15 @@ SCREENS.settings = () => {
   const s = DB.settings, seg = (key, opts) => `<div class="segs">${opts.map(([v, l]) => `<button class="${s[key] === v ? "on" : ""}" data-set="${key}" data-v="${v}">${t(l)}</button>`).join("")}</div>`;
   const sw = (id, on) => `<button class="switch ${on ? "on" : ""}" id="${id}" role="switch" aria-checked="${on}"><i></i></button>`;
   return `<section class="screen settings">${statusBar()}${back()}<h1>${t("Settings")}</h1></header>
-    <div class="card imp"><b>${t("Bring your books with you")}</b><p class="mut">${t("Import shelves, ratings, reviews and dates from a CSV export, or restore a backup.")}</p>
-      <div class="row2"><label class="btn pri grow">${t("From Goodreads")}<input type="file" accept=".csv,text/csv,text/plain" data-imp="gr" hidden></label><label class="btn glass grow">${t("From StoryGraph")}<input type="file" accept=".csv,text/csv,text/plain" data-imp="sg" hidden></label></div>
+    <div class="card imp"><b>${t("Bring your books with you")}</b><p class="mut">${t("Import shelves, ratings, reviews and dates from Goodreads or StoryGraph (their CSV export), or restore a backup.")}</p>
+      <div class="row2"><label class="btn pri grow">${t("Goodreads")}<input type="file" accept=".csv,text/csv,text/plain" data-imp="gr" hidden></label><label class="btn glass grow">${t("StoryGraph")}<input type="file" accept=".csv,text/csv,text/plain" data-imp="sg" hidden></label></div>
       <label class="btn glass full">${t("Restore a backup")}<input type="file" accept=".json,application/json" data-imp="bk" hidden></label></div>
     <p class="lab2">${t("LOOK")}</p><div class="card list">
       <div class="srow2"><span>${t("Theme")}</span>${seg("theme", [["system", "System"], ["dark", "Dark"], ["light", "Light"]])}</div>
       <div class="srow2"><span class="grow">${t("Match wallpaper colours")}<span class="mut sm2">${t("Uses your phone's colours for the accent")}</span></span>${sw("wp", s.wallpaper)}</div></div>
     <p class="lab2">${t("READING")}</p><div class="card list">
 
-      <div class="srow2"><span class="grow">${t("Daily reminder")}<span class="mut sm2">${t("Only if you haven't read that day")}</span></span><input type="time" id="rt" value="${esc(s.reminder.time)}" aria-label="${t("Reminder time")}">${sw("rm", s.reminder.on)}</div></div>
+      <div class="srow2"><span class="grow">${t("Daily reminder")}<span class="mut sm2">${t("Only if you haven't read that day")}</span></span>${sw("rm", s.reminder.on)}</div>${s.reminder.on ? `<div class="srow2"><span class="grow">${t("Reminder time")}</span><input type="time" id="rt" value="${esc(s.reminder.time)}" aria-label="${t("Reminder time")}"></div>` : ""}</div>
     <p class="lab2">${t("LANGUAGE")}</p><div class="card list"><div class="srow2">${seg("lang", [["en", "English"], ["ar", "العربية"]])}</div></div>
     <p class="lab2">${t("BACKUP")}</p><div class="card list">
       <div class="srow2"><span class="grow">${t("Weekly backup")}<span class="mut sm2">${BT ? t("Saved to Downloads › Warraq") : t("Works in the Android app")}${DB.lastBackup ? " · " + tf("last {0}", fmtDate(DB.lastBackup, { day: "numeric", month: "short" })) : ""}</span>${DB.backupError ? `<span class="mut sm2 red">${t("The last backup didn't work. Try Back up now.")}</span>` : ""}</span>${sw("ab", s.autoBackup)}</div></div>
@@ -110,7 +110,7 @@ SCREENS.settings.after = () => {
   document.querySelectorAll("[data-set]").forEach(x => x.onclick = () => { DB.settings[x.dataset.set] = x.dataset.v; saveDB(true); hap(); applyTheme(); render(); });
   $("#wp").onclick = () => { DB.settings.wallpaper = !DB.settings.wallpaper; saveDB(); hap(); applyTheme(); render(); };
   $("#rm").onclick = () => { DB.settings.reminder.on = !DB.settings.reminder.on; saveDB(true); hap(); if (DB.settings.reminder.on) try { BT && BT.askNotifications && BT.askNotifications(); } catch (e) {} render(); };
-  $("#rt").onchange = e => { DB.settings.reminder.time = e.target.value || "20:00"; saveDB(true); };
+  if ($("#rt")) $("#rt").onchange = e => { DB.settings.reminder.time = e.target.value || "20:00"; saveDB(true); };
   document.querySelectorAll("[data-imp]").forEach(inp => inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const text = await f.text(); let r;
     try { r = inp.dataset.imp === "gr" ? importGoodreads(text) : inp.dataset.imp === "sg" ? importStoryGraph(text) : restoreBackup(JSON.parse(text)); }
     catch (e) { toast(t("That file couldn't be read.")); return; }

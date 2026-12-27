@@ -154,7 +154,7 @@ html[data-theme=light] .chip.edc{background:rgba(255,252,246,.7);color:#1F1A15;b
 .swatches{display:flex;gap:10px;margin-top:6px}.sw{width:32px;height:32px;border-radius:50%;border:0}.sw.on{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
 .picklist{display:grid;gap:4px}.pick{display:flex;align-items:center;gap:12px;padding:8px 0;font-size:14px}.pick input{width:22px;height:22px;accent-color:var(--y)}
 /* search */
-.sbox{flex:1;display:flex;align-items:center;gap:8px;height:52px;padding:0 6px 0 16px;border-radius:26px;background:var(--glass2);border:1px solid var(--line);color:var(--mute)}
+.sbox{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:52px;padding:0 6px 0 16px;border-radius:26px;background:var(--glass2);border:1px solid var(--line);color:var(--mute)}
 .sbox input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:16px}
 .sbox .round{border:0;background:transparent}
 .rrow{display:flex;gap:14px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:start}
@@ -234,3 +234,5 @@ html[data-theme=light] .chip.edc{background:rgba(255,252,246,.7);color:#1F1A15;b
 .stats4 b.wrap{white-space:normal;font-size:13px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .tiles3 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}[dir=rtl] .tiles3 b{font-size:19px}
 #splash .sp-in{display:grid;justify-items:center;gap:6px}#splash b{font:600 26px/1 Sora,sans-serif;letter-spacing:-.02em;color:var(--ink);margin-top:10px}#splash span{font:500 17px 'Readex Pro',sans-serif;color:var(--y)}
+.imp .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.imp .row2 .btn{min-width:0;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow2>.grow{flex:1;min-width:0}.srow2 .switch,.srow2 .segs,.srow2 input[type=time]{flex:none}
