@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_bg" android:orientation="vertical" android:gravity="center" android:padding="12dp">
+    <TextView android:id="@+id/num" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FF8A66" android:textSize="44sp" android:textStyle="bold" android:text="0" />
+    <TextView android:id="@+id/lab" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#C8FFFFFF" android:textSize="12sp" android:text="day streak" />
+    <TextView android:id="@+id/today" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="#5ED3B3" android:textSize="12sp" />
+    <TextView android:id="@+id/goal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="#99FFFFFF" android:textSize="11sp" />
+</LinearLayout>

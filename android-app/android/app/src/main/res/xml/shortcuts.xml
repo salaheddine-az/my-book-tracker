@@ -1,0 +1,11 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="read" android:icon="@drawable/ic_sc_read" android:shortcutShortLabel="@string/sc_read" android:shortcutLongLabel="@string/sc_read">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.family.booktracker" android:targetClass="com.family.booktracker.MainActivity" android:data="booktracker://session" />
+    </shortcut>
+    <shortcut android:shortcutId="scan" android:icon="@drawable/ic_sc_scan" android:shortcutShortLabel="@string/sc_scan" android:shortcutLongLabel="@string/sc_scan">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.family.booktracker" android:targetClass="com.family.booktracker.MainActivity" android:data="booktracker://scan" />
+    </shortcut>
+    <shortcut android:shortcutId="add" android:icon="@drawable/ic_sc_add" android:shortcutShortLabel="@string/sc_add" android:shortcutLongLabel="@string/sc_add">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.family.booktracker" android:targetClass="com.family.booktracker.MainActivity" android:data="booktracker://add" />
+    </shortcut>
+</shortcuts>

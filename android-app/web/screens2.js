@@ -1,0 +1,229 @@
+/* Screens: Library, shelves, search & adding books, editions, book details. */
+"use strict";
+const UI = { libView: localStorage.getItem("bt2-libview") || "list", q: "", res: null, loading: false, tab: "overview", sug: null };
+
+/* ---------- Library ---------- */
+SCREENS.library = arg => {
+  const shelves = allShelves(), cur = arg || "all", sh = shelves.find(s => s.id === cur);
+  let list = cur === "all" ? DB.books.slice() : sh ? shelfBooks(sh) : DB.books.slice();
+  list.sort((a, b) => (a.status === "reading" ? -1 : 0) - (b.status === "reading" ? -1 : 0) || (b.touched || 0) - (a.touched || 0));
+  const chip = (id, label, n, color) => `<a class="chip ${cur === id ? "on" : ""}" href="#library/${id}" data-shelf="${id}">${color ? `<i class="dot" style="background:${color}"></i>` : ""}<span dir="auto">${esc(t(label))}</span> <span class="n">${num(n)}</span></a>`;
+  const row = b => `<div class="lrow" data-id="${b.id}"><div class="lact"><button data-st="finished" data-b="${b.id}" class="fin">${ico("check", 20, 2.6)}<span>${t("Finished")}</span></button><button data-st="${b.status === "reading" ? "want" : "reading"}" data-b="${b.id}" class="rd">${b.status === "reading" ? ico("lib", 20) : ico("play", 20)}<span>${t(b.status === "reading" ? "Want to read" : "Reading")}</span></button></div>
+    <button class="lmain" data-open="${b.id}">${coverHTML(b, "sm")}<span class="ltxt"><b dir="auto">${esc(b.title)}</b><span class="mut" dir="auto">${esc(b.author)}${statusLine(b)}</span>${b.status === "reading" ? `<span class="bar sm"><i style="width:${pct(b)}%"></i></span>` : b.rating ? `<span class="rt">${starsText(b.rating)}</span>` : ""}</span>${b.status === "reading" ? `<span class="mut">${Math.round(pct(b))}%</span>` : ""}</button></div>`;
+  const tile = b => `<button class="tile" data-open="${b.id}">${coverHTML(b)}${b.status === "reading" ? `<span class="bar sm"><i style="width:${pct(b)}%"></i></span>` : b.rating ? `<span class="rt">${starsText(b.rating)}</span>` : `<span class="tag">${t(stLabel(b.status))}</span>`}<b dir="auto">${esc(b.title)}</b></button>`;
+  return `<section class="screen lib">${statusBar()}<div class="tint" aria-hidden="true"></div>
+    <header class="top"><h1>${t("Library")}</h1><div class="segi"><button aria-label="${t("Grid view")}" class="${UI.libView === "grid" ? "on" : ""}" data-view="grid">${ico("grid", 18)}</button><button aria-label="${t("List view")}" class="${UI.libView === "list" ? "on" : ""}" data-view="list">${ico("list", 18)}</button></div></header>
+    <a class="searchbar" href="#search">${ico("search", 18)}<span>${tf("Search your books and millions more")}</span></a>
+    <div class="hscroll chips" id="shelfchips">${chip("all", "All", DB.books.length)}${shelves.map(s => chip(s.id, s.name, shelfBooks(s).length, s.builtin ? "" : s.color)).join("")}<a class="chip dash" href="#shelves">+ ${t("Shelf")}</a></div>
+    ${list.length ? (UI.libView === "grid" ? `<div class="grid3">${list.map(tile).join("")}</div>` : `<div class="lrows">${list.map(row).join("")}</div>`) : `<div class="empty">${ico("lib", 40, 1.5)}<p>${t(cur === "all" ? "No books yet." : "This shelf is empty.")}</p><a class="btn pri" href="#search">${t("Find a book")}</a></div>`}
+    <p class="hint">${t("Swipe a book left for quick actions · long-press a shelf to edit it")}</p>
+  </section>`;
+};
+SCREENS.library.after = () => {
+  document.querySelectorAll("[data-view]").forEach(x => x.onclick = () => { UI.libView = x.dataset.view; localStorage.setItem("bt2-libview", UI.libView); hap(); render(); });
+  document.querySelectorAll(".lrow").forEach(swipeRow);
+  document.querySelectorAll("[data-st]").forEach(x => x.onclick = e => { e.stopPropagation(); const b = book(x.dataset.b), st = x.dataset.st; if (!b) return; hap("success");
+    if (st === "finished") openFinish(b.id); else { b.status = st; if (st === "reading" && !b.started) b.started = today(); upsertBook(b); render(); toast(t(st === "reading" ? "Moved to Reading" : "Moved to Want to read")); } });
+};
+const stLabel = s => ({ reading: "Reading", want: "Want to read", finished: "Finished", dnf: "Did not finish" })[s] || s;
+const statusLine = b => b.status === "finished" && b.finished ? " · " + tf("Finished {0}", fmtDate(b.finished + "T00:00", { month: "short", year: "numeric" })) : b.status === "want" ? " · " + t("Want to read") : b.status === "dnf" ? " · " + t("Did not finish") : "";
+const starsText = r => "★".repeat(Math.floor(r)) + (r % 1 ? "½" : "");
+function swipeRow(row) {
+  const main = row.querySelector(".lmain"); let st = null; const W = 192, rtl = document.dir === "rtl";
+  row.addEventListener("touchstart", e => { st = { x: e.touches[0].clientX, y: e.touches[0].clientY, dx: row.classList.contains("open") ? (rtl ? W : -W) : 0, base: row.classList.contains("open") ? (rtl ? W : -W) : 0, lock: null }; }, { passive: true });
+  row.addEventListener("touchmove", e => { if (!st) return; const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
+    if (st.lock === null) st.lock = Math.abs(dx) > Math.abs(dy) + 4 ? "x" : Math.abs(dy) > 6 ? "y" : null; if (st.lock !== "x") return;
+    let v = st.base + dx; v = rtl ? Math.max(0, Math.min(W + 30, v)) : Math.min(0, Math.max(-W - 30, v)); st.dx = v; main.style.transition = "none"; main.style.transform = `translateX(${v}px)`; if (e.cancelable) e.preventDefault(); }, { passive: false });
+  row.addEventListener("touchend", () => { if (!st) return; const open = Math.abs(st.dx) > W / 2; main.style.transition = ""; main.style.transform = open ? `translateX(${rtl ? W : -W}px)` : ""; if (open !== row.classList.contains("open")) hap(); row.classList.toggle("open", open);
+    if (st.lock === "x") { row.dataset.swiped = "1"; setTimeout(() => delete row.dataset.swiped, 300); } st = null; });
+}
+
+/* ---------- Edit shelves ---------- */
+let EDIT_SHELF = null;
+SCREENS.shelves = () => {
+  const ss = allShelves();
+  return `<section class="screen">${statusBar()}<header class="top start"><a class="round" href="#library" aria-label="${t("Back")}">${ico("back", 20, 2.4)}</a><h1>${t("Your shelves")}</h1></header>
+    <p class="mut pad">${t("Tap a shelf to rename it. Drag ≡ to reorder.")}</p>
+    <div class="card list" id="shelfList">${ss.map(s => EDIT_SHELF === s.id && !s.builtin ? `<div class="shrow edit" data-id="${s.id}"><div class="shl"><span class="handle" aria-label="${t("Drag to reorder")}">≡</span><i class="dot" style="background:${s.color}"></i><input id="shName" value="${esc(s.name)}" dir="auto" aria-label="${t("Shelf name")}"></div>
+        <span class="mut lab">${t("Colour")}</span><div class="swatches">${SHELF_COLORS.map(c => `<button class="sw ${c === s.color ? "on" : ""}" data-c="${c}" style="background:${c}" aria-label="${c}"></button>`).join("")}</div>
+        <div class="row2"><button class="btn pri" id="shSave">${t("Save")}</button><button class="btn glass" id="shPick">${tf("Pick books · {0}", num(shelfBooks(s).length))}</button><button class="btn txt red" id="shDel">${t("Delete")}</button></div></div>`
+      : `<div class="shrow" data-id="${s.id}"><span class="handle" aria-label="${t("Drag to reorder")}">≡</span><i class="dot" style="background:${s.color}"></i><button class="shname" data-edit="${s.id}" dir="auto">${esc(t(s.name))}</button><span class="mut">${num(shelfBooks(s).length)}${s.builtin ? " · " + t("built in") : ""}</span>${s.builtin ? "" : `<span class="mut">✎</span>`}</div>`).join("")}</div>
+    <button class="btn dashed full" id="newShelf">+ ${t("New shelf")}</button></section>`;
+};
+SCREENS.shelves.after = () => {
+  document.querySelectorAll("[data-edit]").forEach(x => x.onclick = () => { const s = allShelves().find(z => z.id === x.dataset.edit); if (s && !s.builtin) { EDIT_SHELF = s.id; render(); setTimeout(() => { const i = $("#shName"); if (i) { i.focus(); i.select(); } }, 50); } });
+  const s = DB.shelves.find(z => z.id === EDIT_SHELF);
+  if (s) {
+    let color = s.color;
+    document.querySelectorAll(".sw").forEach(x => x.onclick = () => { color = x.dataset.c; document.querySelectorAll(".sw").forEach(y => y.classList.toggle("on", y === x)); hap(); });
+    $("#shSave").onclick = () => { const n = $("#shName").value.trim(); if (n) s.name = n; s.color = color; EDIT_SHELF = null; saveDB(); hap("success"); render(); };
+    $("#shDel").onclick = () => { if (confirm(tf("Delete the shelf \"{0}\"? Its books stay in your library.", s.name))) { deleteShelf(s.id); EDIT_SHELF = null; render(); } };
+    $("#shPick").onclick = () => pickBooks(s);
+  }
+  $("#newShelf").onclick = () => { const n = prompt(t("Name of the new shelf")); if (n && n.trim()) { const ns = addShelf(n.trim()); EDIT_SHELF = null; render(); toast(tf("Shelf \"{0}\" created", ns.name)); } };
+  /* drag to reorder */
+  const list = $("#shelfList"); let drag = null;
+  list.addEventListener("pointerdown", e => { const h = e.target.closest(".handle"); if (!h) return; const row = h.closest(".shrow"); drag = { row, y: e.clientY, id: row.dataset.id }; row.classList.add("dragging"); h.setPointerCapture(e.pointerId); hap("long"); });
+  list.addEventListener("pointermove", e => { if (!drag) return; const dy = e.clientY - drag.y; drag.row.style.transform = `translateY(${dy}px)`;
+    const rows = [...list.querySelectorAll(".shrow")], i = rows.indexOf(drag.row), h = drag.row.offsetHeight;
+    if (dy > h * .6 && rows[i + 1]) { rows[i + 1].after(drag.row); drag.y += rows[i + 1].offsetHeight; drag.row.style.transform = `translateY(${e.clientY - drag.y}px)`; hap(); }
+    else if (dy < -h * .6 && rows[i - 1]) { rows[i - 1].before(drag.row); drag.y -= rows[i - 1].offsetHeight; drag.row.style.transform = `translateY(${e.clientY - drag.y}px)`; hap(); } });
+  const end = () => { if (!drag) return; drag.row.style.transform = ""; drag.row.classList.remove("dragging"); DB.order = [...list.querySelectorAll(".shrow")].map(r => r.dataset.id); saveDB(); drag = null; };
+  list.addEventListener("pointerup", end); list.addEventListener("pointercancel", end);
+};
+document.addEventListener("DOMContentLoaded", () => onLongPress(document.body, "[data-shelf]", el => { const id = el.dataset.shelf; EDIT_SHELF = DB.shelves.some(s => s.id === id) ? id : null; go("shelves"); }));
+function pickBooks(s) {
+  const sorted = DB.books.slice().sort((a, b) => a.title.localeCompare(b.title));
+  const el = openSheet(`<h3 class="sh-t">${tf("Books on \"{0}\"", `<span dir="auto">${esc(s.name)}</span>`)}</h3><div class="picklist">${sorted.map(b => `<label class="pick"><input type="checkbox" value="${b.id}" ${(b.shelves || []).includes(s.id) ? "checked" : ""}>${coverHTML(b, "xs")}<span dir="auto">${esc(b.title)}</span></label>`).join("")}</div>
+    <button class="btn pri big full" id="pkSave">${t("Save")}</button>`, { cls: "tall" });
+  el.querySelector("#pkSave").onclick = () => { el.querySelectorAll("input").forEach(i => { const b = book(i.value); b.shelves = (b.shelves || []).filter(x => x !== s.id); if (i.checked) b.shelves.push(s.id); }); saveDB(); closeSheet(); render(); hap("success"); };
+}
+
+/* ---------- Search (your books + online) ---------- */
+SCREENS.search = () => `<section class="screen search">${statusBar()}
+  <header class="top start"><a class="round" href="#library" aria-label="${t("Back")}" onclick="if(history.length>1){history.back();return false}">${ico("back", 20, 2.4)}</a>
+  <label class="sbox">${ico("search", 18)}<input id="q" type="search" enterkeyhint="search" value="${esc(UI.q)}" placeholder="${t("Title, author or ISBN")}" aria-label="${t("Search")}" dir="auto"><button class="round sm" id="scanBtn" aria-label="${t("Scan a barcode")}">${ico("scan", 20)}</button></label></header>
+  <div id="results"></div></section>`;
+SCREENS.search.after = () => {
+  const q = $("#q"); setTimeout(() => { if (!UI.q) q.focus(); }, 250); drawResults();
+  let tm = null; q.addEventListener("input", () => { UI.q = q.value; clearTimeout(tm); drawResults(true); tm = setTimeout(runSearch, 450); });
+  q.addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(tm); runSearch(); q.blur(); } });
+  $("#scanBtn").onclick = scanBarcode;
+  if (!UI.q && !UI.sug) ON.suggest().then(s => { UI.sug = s; if (ROUTE.name === "search" && !UI.q) drawResults(); }).catch(() => {});
+};
+let searchSeq = 0;
+async function runSearch() {
+  const q = UI.q.trim(); if (!q) { UI.res = null; return drawResults(); }
+  if (/^[0-9Xx-]{10,17}$/.test(q)) { const isbn = cleanIsbn(q); UI.loading = true; drawResults(); const r = await ON.byIsbn(isbn); UI.loading = false; UI.res = r ? [r] : []; return drawResults(); }
+  const my = ++searchSeq; UI.loading = true; drawResults(); const res = await ON.search(q).catch(() => null); if (my !== searchSeq) return; UI.loading = false; UI.res = res; drawResults();
+}
+function drawResults(localOnly) {
+  const box = $("#results"); if (!box) return; const q = normT(UI.q);
+  const mine = q ? DB.books.filter(b => normT(b.title + " " + b.author + " " + b.isbn).includes(q)).slice(0, 6) : [];
+  const resRow = (r, i) => `<div class="rrow">${coverHTML(r, "sm")}<button class="rtxt" data-res="${i}"><b dir="auto">${esc(r.title)}</b><span class="mut" dir="auto">${esc(r.author)}${r.year ? " · " + r.year : ""}${r.pages ? " · " + tf("{0} p", num(r.pages)) : ""}</span></button><button class="round sm" data-add="${i}" aria-label="${tf("Add {0}", esc(r.title))}">${ico("plus", 20, 2.4)}</button></div>`;
+  let h = "";
+  if (!q) {
+    h += `<div class="sec-h"><h3>${t("Scan or search")}</h3></div><p class="mut pad">${t("Type a title, author or ISBN. Results come from Google Books and Open Library, in English and Arabic.")}</p>`;
+    if (UI.sug && UI.sug.length) UI.sug.forEach((row, k) => { h += `<div class="sec-h"><h3>${tf("More {0}", esc(row.subject))}</h3></div><div class="hscroll covers">${row.items.map((r, i) => `<button class="cvbtn" data-sug="${k}:${i}" aria-label="${esc(r.title)}">${coverHTML(r)}</button>`).join("")}</div>`; });
+  } else {
+    if (mine.length) h += `<p class="lab2">${t("IN YOUR LIBRARY")}</p>` + mine.map(b => `<div class="rrow">${coverHTML(b, "sm")}<button class="rtxt" data-open="${b.id}"><b dir="auto">${esc(b.title)}</b><span class="mut" dir="auto">${esc(b.author)} · ${t(stLabel(b.status))}</span></button></div>`).join("");
+    h += `<p class="lab2">${t("FROM GOOGLE BOOKS & OPEN LIBRARY")}${UI.res && !localOnly ? " · " + num(UI.res.length) : ""}</p>`;
+    if (UI.loading || localOnly) h += `<div class="skel"><i></i><i></i><i></i></div>`;
+    else if (UI.res === null) h += `<p class="mut pad">${t("Couldn't reach the book databases. Check your connection.")}</p>`;
+    else if (!UI.res.length) h += `<p class="mut pad">${t("No matches online.")}</p>`;
+    else h += UI.res.map(resRow).join("");
+    h += `<button class="btn dashed full" id="manual">${t("Not here? Add it yourself")}</button>`;
+  }
+  box.innerHTML = h;
+  box.querySelectorAll("[data-res],[data-add]").forEach(x => x.onclick = () => openAdd(UI.res[+(x.dataset.res ?? x.dataset.add)]));
+  box.querySelectorAll("[data-sug]").forEach(x => x.onclick = () => { const [k, i] = x.dataset.sug.split(":"); openAdd(UI.sug[+k].items[+i]); });
+  const m = box.querySelector("#manual"); if (m) m.onclick = () => editBook(null, { title: UI.q });
+}
+async function scanBarcode() {
+  if (!BT || !BT.scanBarcode) { toast(t("Scanning works in the Android app")); return; }
+  const code = await nativeAsync("scanBarcode"); if (!code) return;
+  const isbn = cleanIsbn(code); hap("success"); toast(t("Looking up the book…"));
+  const have = DB.books.find(b => b.isbn === isbn); if (have) return go("book/" + have.id);
+  const r = await ON.byIsbn(isbn); if (!r) { toast(t("Couldn't find that book. You can add it yourself.")); return editBook(null, { isbn }); }
+  openAdd(r);
+}
+
+/* ---------- Add a found book ---------- */
+function openAdd(r) {
+  if (!r) return; const dup = existing(r.title, r.author);
+  let shelves = new Set(), ed = null;
+  const draw = () => { const it = ed ? { ...r, ...ed } : r; return `<div class="add-top">${coverHTML(it, "md")}<div><b class="ttl" dir="auto">${esc(r.title)}</b><span class="mut" dir="auto">${esc(r.author)}${it.year ? " · " + it.year : ""}</span>
+    <button class="chip edc" id="edPick">${it.pages ? tf("{0} pages", num(it.pages)) : t("Pages unknown")}${ed && ed.format ? " · " + esc(ed.format) : ""} · ${t("Change edition")}</button></div></div>
+    ${dup ? `<p class="warn">${t("This book is already in your library.")} <a href="#book/${dup.id}">${t("Open it")}</a></p>` : ""}
+    <p class="mut lab">${t("Add to")}</p><div class="grid3b"><button class="btn pri" data-as="reading">${t("Reading now")}</button><button class="btn glass" data-as="want">${t("Want to read")}</button><button class="btn glass" data-as="finished">${t("Finished")}</button></div>
+    ${DB.shelves.length ? `<p class="mut lab">${t("Shelves")}</p><div class="chips wrap">${DB.shelves.map(s => `<button class="chip ${shelves.has(s.id) ? "on" : ""}" data-sh="${s.id}"><i class="dot" style="background:${s.color}"></i><span dir="auto">${esc(s.name)}</span></button>`).join("")}</div>` : ""}
+    <div id="desc" class="desc mut"></div>`; };
+  const el = openSheet(draw(), { cls: "tall" });
+  const wire = () => {
+    el.querySelectorAll("[data-sh]").forEach(x => x.onclick = () => { const id = x.dataset.sh; shelves.has(id) ? shelves.delete(id) : shelves.add(id); x.classList.toggle("on"); hap(); });
+    el.querySelector("#edPick").onclick = () => openEditions(r, null, e => { ed = e; el.innerHTML = '<div class="grab"></div>' + draw(); wire(); desc(); });
+    el.querySelectorAll("[data-as]").forEach(x => x.onclick = () => { const st = x.dataset.as, it = ed ? { ...r, ...ed, title: r.title } : r;
+      const b = newBook({ title: it.title, author: it.author, pages: +it.pages || 0, coverUrl: it.coverUrl || "", isbn: it.isbn || "", year: it.year || "", olKey: r.olKey || "", gbId: r.gbId || "", genres: r.genres || [], desc: r.desc || "",
+        edition: ed ? { format: ed.format, year: ed.year, lang: ed.lang, publisher: ed.publisher } : null, status: st === "finished" ? "want" : st, started: st === "reading" ? today() : "", shelves: [...shelves] });
+      upsertBook(b); keepCover(b); ON.describe(r).then(d => { if (d && !b.desc) { b.desc = d; upsertBook(b); } }).catch(() => {});
+      closeSheet(); hap("success");
+      if (st === "finished") openFinish(b.id); else { toast(tf("Added: {0}", b.title)); if (st === "reading") go("home"); else render(); } });
+  };
+  const desc = () => ON.describe(r).then(d => { const x = el.querySelector("#desc"); if (x && d) { x.textContent = d.length > 420 ? d.slice(0, 420) + "…" : d; x.dir = dirOf(d); } }).catch(() => {});
+  wire(); desc();
+}
+
+/* ---------- Choose an edition ---------- */
+async function openEditions(r, then, onPick) {
+  const el = openSheet(`<h3 class="sh-t">${t("Choose your edition")}</h3><p class="mut">${t("Pick the one you're holding, so pages and finish dates are right.")}</p><div id="eds"><div class="skel"><i></i><i></i><i></i></div></div>`, { cls: "tall" });
+  const eds = await ON.editions(r).catch(() => []); const box = el.querySelector("#eds"); if (!box) return;
+  if (!eds.length) { box.innerHTML = `<p class="mut">${t("No editions found online. You can type the page count instead.")}</p>`; return; }
+  box.innerHTML = eds.map((e, i) => `<button class="rrow edrow" data-e="${i}">${coverHTML({ title: e.title, coverUrl: e.coverUrl }, "sm")}<span class="rtxt"><b dir="auto">${esc(e.title)}</b><span class="mut">${[e.format, e.year, e.publisher, e.lang && e.lang.toUpperCase()].filter(Boolean).map(esc).join(" · ")}</span><span class="ac">${tf("{0} pages", num(e.pages))}</span></span></button>`).join("");
+  box.querySelectorAll("[data-e]").forEach(x => x.onclick = () => { const e = eds[+x.dataset.e]; hap("success");
+    if (onPick) { closeSheet(true); onPick(e); return; }
+    const b = r.id ? r : null; if (b) { b.pages = e.pages; b.edition = { format: e.format, year: e.year, lang: e.lang, publisher: e.publisher }; if (e.coverUrl && !b.cover) { b.coverUrl = e.coverUrl; keepCover(b); } if (e.isbn) b.isbn = e.isbn; upsertBook(b); }
+    closeSheet(true); if (then) then(); else render(); });
+}
+
+/* ---------- Book details ---------- */
+SCREENS.book = id => {
+  const b = book(id); if (!b) return SCREENS.library();
+  const eta = b.status === "reading" ? finishEta(b) : null, mins = DB.sessions.filter(s => s.book === b.id).reduce((a, s) => a + (+s.min || 0), 0);
+  const ses = DB.sessions.filter(s => s.book === b.id).sort((a, c) => a.date < c.date ? 1 : -1);
+  const tab = UI.tab;
+  const pin = b.status === "reading" ? `<div class="card pin"><div class="grow"><span><b>${progressText(b)}</b>${eta ? ` <span class="mut">· ${tf("finish ~{0}", fmtDate(eta.date))}</span>` : ""}</span><span class="bar"><i style="width:${pct(b)}%"></i></span></div><button class="btn pri" data-update="${b.id}">${t("Update")}</button></div>`
+    : b.status === "want" ? `<div class="row2 pad"><button class="btn pri big grow" data-startb="${b.id}">${ico("play", 16)}<span>${t("Start reading")}</span></button></div>`
+    : b.status === "finished" ? `<div class="card pin"><div class="grow"><b>${t("Finished")}${b.finished ? " · " + fmtDate(b.finished + "T00:00", { day: "numeric", month: "short", year: "numeric" }) : ""}</b>${b.review ? `<span class="mut" dir="auto">“${esc(b.review)}”</span>` : ""}</div><button class="btn glass" data-reread="${b.id}">${t("Read again")}</button></div>` : "";
+  const stats = [[b.pages ? num(b.pages) : "–", b.unit === "minutes" ? "minutes" : "pages"], [b.pages ? hoursText(b.unit === "minutes" ? (+b.pages / 60) : (+b.pages / 45)).replace(/ left$/, "").replace(/^~/, "~") : "–", "to read"], [b.genres && b.genres[0] ? esc(b.genres[0].split(/[\/,]/)[0]).slice(0, 14) : "–", "genre"], [mins ? (mins >= 60 ? Math.floor(mins / 60) + "h " + pad(mins % 60) : mins + " min") : "–", "you've read"]];
+  const notes = (b.quotes || []).map(q => `<figure class="qcard"><blockquote dir="auto">${esc(q.t)}</blockquote>${q.note ? `<p class="mut" dir="auto">${esc(q.note)}</p>` : ""}<figcaption>${q.p ? tf("Page {0}", esc(q.p)) + " · " : ""}${q.d ? fmtDate(q.d + "T00:00") : ""}<button class="txt red" data-delq="${q.id}">${t("Delete")}</button></figcaption></figure>`).join("");
+  return `<section class="screen detail"><div class="glow" aria-hidden="true">${coverHTML(b)}</div>${statusBar()}
+    <header class="top"><button class="round dark" onclick="history.length>1?history.back():go('library')" aria-label="${t("Back")}">${ico("back", 20, 2.4)}</button><button class="round dark" id="moreB" aria-label="${t("More actions")}">${ico("more", 20)}</button></header>
+    <div class="dh">${coverHTML(b, "lg")}<div class="dht"><h1 dir="auto">${esc(b.title)}</h1><span class="sub" dir="auto">${esc(b.author)}${b.year ? " · " + b.year : ""}</span>${b.rating ? `<span class="rt big">${starsText(b.rating)}</span>` : ""}
+      <button class="chip edc" id="edB">${b.pages ? tf("{0} p", num(b.pages)) : t("Pages?")}${b.edition && b.edition.format ? " · " + esc(b.edition.format) : ""} · ${t("Change")}</button></div></div>
+    ${pin}
+    <div class="seg tabs" role="tablist">${[["overview", "Overview"], ["notes", tf("Notes · {0}", num((b.quotes || []).length))], ["sessions", tf("Sessions · {0}", num(ses.length))]].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? "on" : ""}" data-tab="${k}">${t(l)}</button>`).join("")}</div>
+    ${tab === "overview" ? `<div class="stats4">${stats.map(s => `<div><b>${s[0]}</b><span>${t(s[1])}</span></div>`).join("")}</div>
+      ${(b.moods || []).length ? `<div class="chips wrap pad">${b.moods.map(m => `<span class="chip sm">${t(m)}</span>`).join("")}</div>` : ""}
+      <div class="pad"><p class="desc" id="bdesc" dir="${dirOf(b.desc)}">${esc(b.desc) || `<span class="mut">${t("Loading the description…")}</span>`}</p></div>`
+    : tab === "notes" ? `<div class="pad"><div class="row2"><button class="btn glass grow" id="capQ2">${ico("cam", 18)}<span>${t("Capture from page")}</span></button><button class="btn glass grow" id="typeQ">${t("Type a quote")}</button></div>${notes || `<p class="mut c">${t("No quotes yet.")}</p>`}</div>`
+    : `<div class="pad">${ses.length ? ses.map(s => `<div class="srow"><b>${fmtDate(s.date + "T00:00", { weekday: "short", day: "numeric", month: "short" })}</b><span class="mut">${s.to > s.from ? tf("{0} pages", num(s.to - s.from)) : ""}${s.min ? " · " + tf("{0} min", num(s.min)) : ""}</span></div>`).join("") : `<p class="mut c">${t("Reading sessions you time will show here.")}</p>`}</div>`}
+  </section>`;
+};
+SCREENS.book.after = id => {
+  const b = book(id); if (!b) return;
+  document.querySelectorAll("[data-tab]").forEach(x => x.onclick = () => { UI.tab = x.dataset.tab; hap(); render(); });
+  const st = document.querySelector("[data-startb]"); if (st) st.onclick = () => { startReading(b); hap("success"); render(); };
+  const rr = document.querySelector("[data-reread]"); if (rr) rr.onclick = () => { b.status = "reading"; b.cur = 0; b.started = today(); b.finished = ""; upsertBook(b); render(); };
+  $("#edB").onclick = () => openEditions(b);
+  $("#moreB").onclick = () => bookMenu(b);
+  const c1 = $("#capQ2"); if (c1) c1.onclick = () => captureQuote(b.id); const c2 = $("#typeQ"); if (c2) c2.onclick = () => typeQuote(b);
+  document.querySelectorAll("[data-delq]").forEach(x => x.onclick = () => { b.quotes = b.quotes.filter(q => q.id !== x.dataset.delq); upsertBook(b); render(); });
+  if (!b.desc && (b.olKey || b.isbn || b.gbId)) ON.describe(b).then(d => { b.desc = d || " "; upsertBook(b); const el = $("#bdesc"); if (el) { el.textContent = d || t("No description available."); el.dir = dirOf(d); } }).catch(() => {});
+  else if (!b.desc) { const el = $("#bdesc"); if (el) el.textContent = t("No description available."); }
+};
+function bookMenu(b) {
+  const el = openSheet(`<h3 class="sh-t" dir="auto">${esc(b.title)}</h3><div class="menu">
+    <button data-a="edit">${ico("edit", 20)}<span>${t("Edit details")}</span></button><button data-a="cover">${ico("cam", 20)}<span>${t("Change cover photo")}</span></button>
+    ${b.status !== "finished" ? `<button data-a="finish">${ico("check", 20)}<span>${t("Mark as finished")}</span></button>` : ""}${b.status === "reading" ? `<button data-a="dnf">${ico("x", 20)}<span>${t("Did not finish")}</span></button>` : ""}
+    <button data-a="share">${ico("share", 20)}<span>${t("Share card")}</span></button><button data-a="del" class="red">${ico("trash", 20)}<span>${t("Remove from library")}</span></button></div><input type="file" accept="image/*" id="coverFile" hidden>`);
+  const f = el.querySelector("#coverFile");
+  f.onchange = async () => { const file = f.files[0]; if (!file) return; const blob = await shrink(file); const id = await saveCoverBlob(blob); if (id) { b.cover = id; upsertBook(b); closeSheet(); render(); hap("success"); } };
+  el.querySelectorAll("[data-a]").forEach(x => x.onclick = () => { const a = x.dataset.a;
+    if (a === "cover") return f.click(); closeSheet(true);
+    if (a === "edit") editBook(b); else if (a === "finish") openFinish(b.id); else if (a === "share") shareCard(b);
+    else if (a === "dnf") { b.status = "dnf"; upsertBook(b); render(); } else if (a === "del" && confirm(tf("Remove \"{0}\" from your library?", b.title))) { removeBook(b.id); go("library"); } });
+}
+async function shrink(file) { const bmp = await createImageBitmap(file); const w = Math.min(600, bmp.width), h = Math.round(bmp.height * w / bmp.width); const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(bmp, 0, 0, w, h); return await new Promise(r => c.toBlob(r, "image/jpeg", .86)); }
+function editBook(b, pre = {}) {
+  const isNew = !b; b = b || newBook(pre);
+  const el = openSheet(`<h3 class="sh-t">${t(isNew ? "Add a book yourself" : "Edit details")}</h3>
+    <label class="fld"><span>${t("Title")}</span><input id="eT" dir="auto" value="${esc(b.title)}"></label><label class="fld"><span>${t("Author")}</span><input id="eA" dir="auto" value="${esc(b.author)}"></label>
+    <div class="row2"><label class="fld grow"><span>${t(b.unit === "minutes" ? "Total minutes" : "Pages")}</span><input id="eP" type="number" inputmode="numeric" value="${+b.pages || ""}"></label><label class="fld grow"><span>${t("Year")}</span><input id="eY" inputmode="numeric" value="${esc(b.year)}"></label></div>
+    <label class="fld"><span>${t("Cover photo")}</span><input id="eC" type="file" accept="image/*"></label>
+    ${isNew ? `<div class="grid3b"><button class="btn pri" data-as="reading">${t("Reading now")}</button><button class="btn glass" data-as="want">${t("Want to read")}</button><button class="btn glass" data-as="finished">${t("Finished")}</button></div>` : `<button class="btn pri big full" id="eSave">${t("Save")}</button>`}`, { cls: "tall" });
+  const save = async st => { b.title = el.querySelector("#eT").value.trim(); if (!b.title) return toast(t("Add a title")); b.author = el.querySelector("#eA").value.trim(); b.pages = +el.querySelector("#eP").value || 0; b.year = el.querySelector("#eY").value.trim();
+    const f = el.querySelector("#eC").files[0]; if (f) { const id = await saveCoverBlob(await shrink(f)); if (id) b.cover = id; }
+    if (st) { b.status = st === "finished" ? "want" : st; if (st === "reading") b.started = today(); }
+    upsertBook(b); closeSheet(); hap("success"); if (st === "finished") openFinish(b.id); else if (isNew) { toast(tf("Added: {0}", b.title)); go("book/" + b.id); } else render(); };
+  el.querySelectorAll("[data-as]").forEach(x => x.onclick = () => save(x.dataset.as)); const s = el.querySelector("#eSave"); if (s) s.onclick = () => save();
+}

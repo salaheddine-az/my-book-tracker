@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">My Book Tracker</string>
+    <string name="widget_reading">Currently reading</string>
+    <string name="widget_streak">Reading streak</string>
+    <string name="sc_add">Add a book</string>
+    <string name="sc_scan">Scan a barcode</string>
+    <string name="sc_read">Continue reading</string>
+</resources>
