@@ -46,7 +46,7 @@ import com.family.rawi.data.Book
 import com.family.rawi.data.Settings
 import com.family.rawi.playback.Now
 
-enum class Sheet { Speed, Sleep, Chapters, Menu, Edit, Settings }
+enum class Sheet { Speed, Sleep, Chapters, Menu, Edit, Cover, View, Settings }
 
 class PlayerActions(
     val close: () -> Unit = {},

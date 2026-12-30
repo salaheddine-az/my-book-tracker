@@ -141,9 +141,12 @@ fun SwitchRow(title: String, detail: String, on: Boolean, tone: Tone, onChange: 
 
 // ---- covers
 
+/** A tall or wide cover is shown whole on its own colour, because a square crop would cut its title off. */
 @Composable
-fun CoverImage(cover: Cover, description: String?, modifier: Modifier = Modifier, scale: ContentScale = ContentScale.Crop) =
-    AsyncImage(java.io.File(cover.path), description, modifier, contentScale = scale)
+fun CoverImage(cover: Cover, description: String?, modifier: Modifier = Modifier) {
+    val square = cover.aspect in .88f..1.14f
+    AsyncImage(java.io.File(cover.path), description, if (square) modifier else modifier.background(Color(cover.field)), contentScale = if (square) ContentScale.Crop else ContentScale.Fit)
+}
 
 // ---- progress
 

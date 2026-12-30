@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.family.rawi.R
 import com.family.rawi.RawiApp
+import com.family.rawi.data.Book
 import com.family.rawi.data.Bookmark
 import com.family.rawi.data.Progress
 import kotlinx.coroutines.delay
@@ -60,6 +61,8 @@ fun RawiUi(app: RawiApp, openPlayer: Int) {
     var menuFor by rememberSaveable { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<Bookmark?>(null) }
     var notice by remember { mutableStateOf<Notice?>(null) }
+    /** What to search the web for, while its page is open. */
+    var web by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Nothing is drawn until the last book is known, so the page doesn't jump when it appears.
     var ready by remember { mutableStateOf(now.bookId != null) }
@@ -78,14 +81,26 @@ fun RawiUi(app: RawiApp, openPlayer: Int) {
     LaunchedEffect(now.failed) { if (now.failed) { notice = Notice(failed); engine.clearFailure() } }
     LaunchedEffect(notice) { if (notice != null) { delay(5000); notice = null } }
 
+    val changed = stringResource(R.string.cover_changed)
+    val undo = stringResource(R.string.undo)
+
+    /** [b] is the book as it was before. */
+    fun coverChanged(b: Book) {
+        sheet = null
+        web = null
+        notice = Notice(changed, undo) { library.update(b.id) { it.copy(cover = b.progress.cover) } }
+    }
+    suspend fun useCover(b: Book, bytes: ByteArray) = library.setCover(b.id, bytes).also { if (it) coverChanged(b) }
+
     BoxWithConstraints(Modifier.fillMaxSize().background(Night)) {
         LibraryScreen(
             list, current, now, { engine.soundOf(it).speed }, scan, settings.roots.isNotEmpty(),
             LibraryActions(
                 play = { b -> if (b.id != now.bookId || !now.playing) engine.open(b.id, true); player = true },
                 openPlayer = { player = true }, toggle = engine::toggle,
-                menu = { menuFor = it.id; sheet = Sheet.Menu }, settings = { sheet = Sheet.Settings }, addFolder = { pickFolder.launch(null) },
+                menu = { menuFor = it.id; sheet = Sheet.Menu }, views = { sheet = Sheet.View }, settings = { sheet = Sheet.Settings }, addFolder = { pickFolder.launch(null) },
             ),
+            settings.view,
         )
 
         // The player slides over the library and can be thrown back down.
@@ -120,6 +135,11 @@ fun RawiUi(app: RawiApp, openPlayer: Int) {
             )
         }
 
+        val forWeb = web?.let { list.firstOrNull { b -> b.id == menuFor } }
+        if (forWeb != null) CoverWeb(
+            "https://www.google.com/search?udm=2&q=" + Uri.encode(web), toneOf(forWeb.cover), app.coverSearch::picture, { useCover(forWeb, it) }, { web = null; sheet = Sheet.Cover },
+        )
+
         AnimatedContent(
             notice, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(12.dp), label = "notice",
             transitionSpec = { (slideInVertically { it } + fadeIn()) togetherWith (slideOutVertically { it } + fadeOut()) using SizeTransform(clip = false) },
@@ -137,9 +157,9 @@ fun RawiUi(app: RawiApp, openPlayer: Int) {
     if (s == Sheet.Settings) return BottomSheet(DefaultTone, close) {
         SettingsSheet(settings, DefaultTone, app.settings::update, { pickFolder.launch(null) }, library::removeRoot) { sheet = null; library.rescan() }
     }
-    val b = (if (s == Sheet.Menu || s == Sheet.Edit) list.firstOrNull { it.id == menuFor } else current) ?: return
+    if (s == Sheet.View) return BottomSheet(DefaultTone, close) { ViewSheet(settings.view, DefaultTone) { v -> app.settings.update { it.copy(view = v) }; sheet = null } }
+    val b = (if (s == Sheet.Menu || s == Sheet.Edit || s == Sheet.Cover) list.firstOrNull { it.id == menuFor } else current) ?: return
     val tone = toneOf(b.cover)
-    val undo = stringResource(R.string.undo)
     val finished = stringResource(R.string.marked_finished)
     val unfinished = stringResource(R.string.marked_unfinished)
     val over = stringResource(R.string.started_over)
@@ -160,12 +180,17 @@ fun RawiUi(app: RawiApp, openPlayer: Int) {
             Sheet.Speed -> SpeedSheet(b, now, sound, settings.soundPerBook, tone, engine::setSound, engine::setSoundPerBook, close)
             Sheet.Sleep -> SleepSheet(b, now, sound.speed, settings, tone, app.settings::update, { engine.startSleep(it); sheet = null }) { engine.endSleep(); sheet = null }
             Sheet.Chapters -> ChaptersSheet(b, now, marks.filter { it.bookId == b.id }, tone, { engine.jump(it); sheet = null }) { editing = it }
-            Sheet.Menu -> MenuSheet(b, tone, { sheet = Sheet.Edit }, { on ->
+            Sheet.Menu -> MenuSheet(b, tone, { sheet = Sheet.Cover }, { sheet = Sheet.Edit }, { on ->
                 if (on) engine.takeIf { b.id == now.bookId }?.pause()
                 changeWithUndo(if (on) finished else unfinished, null) { it.copy(finished = on) }
             }) { changeWithUndo(over, 0) { it.copy(positionMs = 0, finished = false) } }
-            Sheet.Edit -> EditSheet(b, tone) { t, a, photo -> library.edit(b.id, t, a, photo); sheet = null }
-            Sheet.Settings -> Unit
+            Sheet.Edit -> EditSheet(b, tone) { t, a -> library.edit(b.id, t, a); sheet = null }
+            Sheet.Cover -> CoverSheet(b, tone, CoverActions(
+                app.coverSearch::search, app.coverSearch::picture, use = { useCover(b, it) },
+                original = { library.update(b.id) { it.copy(cover = null) }; coverChanged(b) },
+                web = { web = it; sheet = null },
+            ))
+            Sheet.Settings, Sheet.View -> Unit
         }
     }
 }

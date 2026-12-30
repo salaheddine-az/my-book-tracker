@@ -5,6 +5,9 @@ import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
+/** How the library shows its books. */
+enum class LibraryView { Large, Medium, Small, List }
+
 data class Settings(
     val roots: List<String> = emptyList(),
     val lastBook: String? = null,
@@ -17,6 +20,7 @@ data class Settings(
     val sleepMinutes: Int = 30,
     val shake: Boolean = true,
     val markSleep: Boolean = true,
+    val view: LibraryView = LibraryView.Medium,
 )
 
 class SettingsStore(context: Context) {
@@ -41,6 +45,7 @@ class SettingsStore(context: Context) {
             putInt("sleep", s.sleepMinutes)
             putBoolean("shake", s.shake)
             putBoolean("markSleep", s.markSleep)
+            putString("view", s.view.name)
         }
     }
 
@@ -53,6 +58,7 @@ class SettingsStore(context: Context) {
             prefs.getBoolean("rewind", true), prefs.getBoolean("perBook", true),
             Sound(prefs.getFloat("speed", 1f), prefs.getBoolean("silence", false), prefs.getBoolean("boost", false)),
             prefs.getInt("sleep", d.sleepMinutes), prefs.getBoolean("shake", true), prefs.getBoolean("markSleep", true),
+            LibraryView.entries.firstOrNull { it.name == prefs.getString("view", null) } ?: d.view,
         )
     }
 }

@@ -113,14 +113,20 @@ class Library(
         scope.launch(io) { store.put(id, book(id)?.progress ?: p) }
     }
 
-    fun edit(id: String, title: String, author: String, photo: Uri?) {
+    fun edit(id: String, title: String, author: String) {
         scope.launch(io) {
             val b = book(id) ?: return@launch
             val t = title.trim().ifEmpty { b.scan.title }
-            val cover = photo?.let { covers.fromUri(id, it) }
-                ?: if (b.cover.generated && (t != b.title || author.trim() != b.author)) covers.design(id, t, author.trim()) else b.progress.cover
+            val cover = if (b.cover.generated && (t != b.title || author.trim() != b.author)) covers.design(id, t, author.trim()) else b.progress.cover
             update(id) { it.copy(title = t.takeIf { x -> x != b.scan.title }, author = author.trim().takeIf { x -> x != b.scan.author }, cover = cover) }
         }
+    }
+
+    /** Gives a book the picture in [bytes] as its cover. False if they aren't a picture. */
+    suspend fun setCover(id: String, bytes: ByteArray): Boolean = withContext(io) {
+        val cover = runCatching { covers.fromBytes(id, bytes) }.getOrNull() ?: return@withContext false
+        update(id) { it.copy(cover = cover) }
+        true
     }
 
     // ---- bookmarks

@@ -19,7 +19,10 @@ import com.family.rawi.data.Book
 import com.family.rawi.data.Chapter
 import com.family.rawi.data.Cover
 import com.family.rawi.data.CoverColors
+import com.family.rawi.data.CoverSearch
 import com.family.rawi.data.Covers
+import com.family.rawi.data.FoundCover
+import com.family.rawi.data.LibraryView
 import com.family.rawi.data.Progress
 import com.family.rawi.data.ScanState
 import com.family.rawi.data.ScannedBook
@@ -29,6 +32,7 @@ import com.family.rawi.data.Track
 import com.family.rawi.playback.Now
 import com.family.rawi.playback.Sleep
 import com.family.rawi.ui.ChaptersSheet
+import com.family.rawi.ui.CoverSheetBody
 import com.family.rawi.ui.LibraryActions
 import com.family.rawi.ui.LibraryScreen
 import com.family.rawi.ui.MenuSheet
@@ -37,11 +41,13 @@ import com.family.rawi.ui.NoticeBar
 import com.family.rawi.ui.PlayerActions
 import com.family.rawi.ui.PlayerScreen
 import com.family.rawi.ui.RawiTheme
+import com.family.rawi.ui.Results
 import com.family.rawi.ui.SettingsSheet
 import com.family.rawi.ui.SheetBody
 import com.family.rawi.ui.SleepSheet
 import com.family.rawi.ui.SpeedSheet
 import com.family.rawi.ui.Tone
+import com.family.rawi.ui.ViewSheet
 import com.family.rawi.ui.toneOf
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Before
@@ -108,11 +114,33 @@ class ScreensTest {
         Box(Modifier.fillMaxSize().background(tone.field), Alignment.BottomCenter) { Box(Modifier.clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))) { SheetBody(tone) { content(tone) } } }
     }
 
-    private fun library(name: String, current: Book?) = shot(name) { LibraryScreen(books, current, now.copy(playing = false), { 1.2f }, ScanState(), true, LibraryActions()) }
+    private fun library(name: String, current: Book?, view: LibraryView = LibraryView.Medium) = shot(name) { LibraryScreen(books, current, now.copy(playing = false), { 1.2f }, ScanState(), true, LibraryActions(), view) }
     private fun player(name: String, b: Book, n: Now) = shot(name) { PlayerScreen(b, n, 1.2f, Settings(), PlayerActions()) }
 
     @Test fun library() = library("library", hound)
     @Test @Config(qualifiers = "+ar-ldrtl") fun libraryArabic() = library("library-ar", kalila)
+    @Test fun libraryLarge() = library("library-large", hound, LibraryView.Large)
+    @Test fun librarySmall() = library("library-small", hound, LibraryView.Small)
+    @Test fun libraryList() = library("library-list", hound, LibraryView.List)
+    /** Covers from the internet are often tall. They are shown whole. */
+    @Test fun libraryTallCovers() = shot("library-tall") {
+        fun tall(b: Book): Book {
+            val square = BitmapFactory.decodeFile(b.cover.path)
+            val f = File.createTempFile("tall", ".jpg").apply { deleteOnExit(); outputStream().use { android.graphics.Bitmap.createScaledBitmap(square, 500, 780, true).compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) } }
+            return b.copy(scan = b.scan.copy(cover = b.cover.copy(path = f.path, aspect = 500 / 780f)))
+        }
+        LibraryScreen(books.map(::tall), tall(hound), now.copy(playing = false), { 1f }, ScanState(), true, LibraryActions())
+    }
+    @Test @Config(qualifiers = "+ar-ldrtl") fun libraryListArabic() = library("library-list-ar", kalila, LibraryView.List)
+    @Test fun view() = sheet("view", hound) { ViewSheet(LibraryView.Medium, it) {} }
+    @Test @Config(qualifiers = "+ar-ldrtl") fun viewArabic() = sheet("view-ar", kalila) { ViewSheet(LibraryView.List, it) {} }
+
+    private fun covers(name: String, b: Book, results: Results) = sheet(name, b) {
+        CoverSheetBody(b, it, CoverSearch.queryFor(b.title, b.author), results, null, false, {}, {}, {}, {}, {}, {})
+    }
+    @Test fun coverResults() = covers("covers", hound, Results.Covers(listOf("hound", "monte", "world", "time", "island", "frank", "boat", "nights").map { n -> cover(n).path.let { FoundCover("file://$it", it, n) } }))
+    @Test @Config(qualifiers = "+ar-ldrtl") fun coverNone() = covers("covers-none-ar", kalila, Results.Covers(emptyList()))
+    @Test fun coverOffline() = covers("covers-offline", hound, Results.Offline)
     @Test fun player() = player("player", hound, now)
     @Test fun playerPaused() = player("player-undo", hound, now.copy(playing = false, sleep = null, undoTo = 3_723_000))
     @Test @Config(qualifiers = "+ar-ldrtl") fun playerArabic() = player("player-ar", kalila, Now(kalila.id, kalila.positionMs, true, Sleep(24 * 60_000L)))
@@ -124,7 +152,7 @@ class ScreensTest {
     @Test fun sleep() = sheet("sleep", hound) { SleepSheet(hound, now.copy(sleep = null), 1.2f, Settings(), it, {}, {}, {}) }
     @Test @Config(qualifiers = "+ar-ldrtl") fun sleepArabic() = sheet("sleep-ar", kalila) { SleepSheet(kalila, now, 1.2f, Settings(sleepMinutes = 0), it, {}, {}, {}) }
     @Test fun chapters() = sheet("chapters", hound) { ChaptersSheet(hound, now, emptyList(), it, {}, {}) }
-    @Test fun menu() = sheet("menu", hound) { MenuSheet(hound, it, {}, {}, {}) }
+    @Test fun menu() = sheet("menu", hound) { MenuSheet(hound, it, {}, {}, {}, {}) }
     @Test fun settings() = sheet("settings", hound) { SettingsSheet(Settings(roots = listOf("content://x/tree/primary%3AAudiobooks%2FEnglish")), it, {}, {}, {}, {}) }
     @Test fun notice() = shot("notice") { Box(Modifier.fillMaxSize(), Alignment.BottomCenter) { PlayerScreen(hound, now, 1f, Settings(), PlayerActions()); NoticeBar(Notice("Bookmark saved", "Add note"), toneOf(hound.cover), {}) } }
     @Test fun welcome() = shot("welcome") { LibraryScreen(emptyList(), null, Now(), { 1f }, ScanState(), false, LibraryActions()) }

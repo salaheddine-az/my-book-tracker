@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.net.Uri
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -31,10 +30,6 @@ class Covers(private val context: Context) : Scanner.CoverMaker {
         val k = MAX / maxOf(bmp.width, bmp.height).toFloat()
         return save(id, if (k < 1) bmp.scale((bmp.width * k).toInt(), (bmp.height * k).toInt()) else bmp)
     }
-
-    fun fromUri(id: String, uri: Uri): Cover? = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }?.let { fromBytes(id, it) }
-    }.getOrNull()
 
     private fun save(id: String, bmp: Bitmap): Cover {
         val (field, accent) = CoverColors.of(bmp)

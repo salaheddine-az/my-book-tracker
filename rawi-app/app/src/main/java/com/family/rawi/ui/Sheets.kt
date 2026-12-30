@@ -4,9 +4,7 @@ import android.app.LocaleManager
 import android.net.Uri
 import android.os.Build
 import android.os.LocaleList
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,17 +42,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.family.rawi.R
 import com.family.rawi.data.Book
 import com.family.rawi.data.Bookmark
+import com.family.rawi.data.LibraryView
 import com.family.rawi.data.Settings
 import com.family.rawi.data.Shelf
 import com.family.rawi.data.Sound
@@ -230,7 +236,7 @@ private fun Line(icon: ImageVector, text: String, onClick: () -> Unit) = Tap(onC
 }
 
 @Composable
-fun ColumnScope.MenuSheet(b: Book, tone: Tone, edit: () -> Unit, finish: (Boolean) -> Unit, restart: () -> Unit) {
+fun ColumnScope.MenuSheet(b: Book, tone: Tone, cover: () -> Unit, edit: () -> Unit, finish: (Boolean) -> Unit, restart: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         CoverImage(b.cover, null, Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)))
         Column(Modifier.weight(1f)) {
@@ -239,6 +245,7 @@ fun ColumnScope.MenuSheet(b: Book, tone: Tone, edit: () -> Unit, finish: (Boolea
             Text(span(b.durationMs), color = tone.muted)
         }
     }
+    Line(Icons.Picture, stringResource(R.string.change_cover), cover)
     Line(Icons.Edit, stringResource(R.string.edit_details), edit)
     val done = b.shelf == Shelf.Finished
     Line(if (done) Icons.Close else Icons.Check, stringResource(if (done) R.string.mark_unfinished else R.string.mark_finished)) { finish(!done) }
@@ -246,25 +253,59 @@ fun ColumnScope.MenuSheet(b: Book, tone: Tone, edit: () -> Unit, finish: (Boolea
 }
 
 @Composable
-fun ColumnScope.EditSheet(b: Book, tone: Tone, save: (String, String, Uri?) -> Unit) {
+fun ColumnScope.EditSheet(b: Book, tone: Tone, save: (String, String) -> Unit) {
     var title by remember { mutableStateOf(b.title) }
     var author by remember { mutableStateOf(b.author) }
-    var photo by remember { mutableStateOf<Uri?>(null) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { if (it != null) photo = it }
     Head(stringResource(R.string.edit_details), tone = tone)
     Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState())) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            val shape = Modifier.size(96.dp).clip(RoundedCornerShape(18.dp))
-            photo?.let { coil3.compose.AsyncImage(it, null, shape, contentScale = androidx.compose.ui.layout.ContentScale.Crop) } ?: CoverImage(b.cover, null, shape)
-            Tap({ pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.heightIn(min = 48.dp), color = tone.well) { Text(stringResource(R.string.change_cover), Modifier.padding(horizontal = 20.dp), style = Type.strong) }
-        }
-        Text(stringResource(R.string.book_title), Modifier.padding(start = 18.dp, top = 18.dp, bottom = 6.dp), tone.muted, style = Type.small)
+        Text(stringResource(R.string.book_title), Modifier.padding(start = 18.dp, bottom = 6.dp), tone.muted, style = Type.small)
         Field(title, { title = it }, stringResource(R.string.book_title), Modifier.fillMaxWidth(), tone.well, tone.dim)
         Text(stringResource(R.string.author), Modifier.padding(start = 18.dp, top = 14.dp, bottom = 6.dp), tone.muted, style = Type.small)
         Field(author, { author = it }, stringResource(R.string.author), Modifier.fillMaxWidth(), tone.well, tone.dim)
     }
     Spacer(Modifier.height(20.dp))
-    BigButton(stringResource(R.string.save), { save(title, author, photo) }, tone.ink, tone.deep)
+    BigButton(stringResource(R.string.save), { save(title, author) }, tone.ink, tone.deep)
+}
+
+// ---- library view
+
+@Composable
+fun ColumnScope.ViewSheet(selected: LibraryView, tone: Tone, pick: (LibraryView) -> Unit) {
+    Head(stringResource(R.string.view), tone = tone)
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        for ((v, name) in listOf(LibraryView.Large to R.string.view_large, LibraryView.Medium to R.string.view_medium, LibraryView.Small to R.string.view_small, LibraryView.List to R.string.view_list)) {
+            val on = v == selected
+            Tap({ pick(v) }, Modifier.weight(1f).semantics { this.selected = on }, RoundedCornerShape(20.dp), if (on) tone.accent else tone.well, if (on) tone.deep else tone.ink) {
+                Column(Modifier.padding(vertical = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                    ViewPicture(v)
+                    Text(stringResource(name), style = Type.label, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** A tiny drawing of the library in that view. */
+@Composable
+private fun ViewPicture(v: LibraryView) {
+    val ink = LocalContentColor.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    Canvas(Modifier.size(44.dp)) {
+        val r = CornerRadius(2.5.dp.toPx())
+        val gap = 4.dp.toPx()
+        if (v == LibraryView.List) {
+            val s = (size.height - 2 * gap) / 3
+            for (i in 0..2) {
+                val y = i * (s + gap)
+                drawRoundRect(ink, Offset(if (rtl) size.width - s else 0f, y), Size(s, s), r)
+                drawRoundRect(ink, Offset(if (rtl) 0f else s + gap, y + s / 2 - 2.dp.toPx()), Size(size.width - s - gap, 4.dp.toPx()), r)
+            }
+        } else {
+            val n = when (v) { LibraryView.Large -> 2; LibraryView.Medium -> 3; else -> 4 }
+            val s = (size.width - (n - 1) * gap) / n
+            for (x in 0 until n) for (y in 0 until n) drawRoundRect(ink, Offset(x * (s + gap), y * (s + gap)), Size(s, s), r)
+        }
+    }
 }
 
 // ---- settings

@@ -31,7 +31,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -110,6 +112,15 @@ class Engine(private val context: Context, private val scope: CoroutineScope, pr
             override fun seekToPrevious() = skipBack()
             override fun play() = this@Engine.play()
             override fun setPlayWhenReady(playWhenReady: Boolean) = if (playWhenReady) this@Engine.play() else pause()
+        }
+    }
+
+    init {
+        // A new cover or title shows on the lock screen straight away, not at the next chapter.
+        scope.launch {
+            library.books.map { book?.run { Triple(id, title, cover.path) } }.distinctUntilChanged().collect { b ->
+                if (b != null && b.first == loaded?.id) book?.let { describe(it, chapter) }
+            }
         }
     }
 
@@ -246,6 +257,11 @@ class Engine(private val context: Context, private val scope: CoroutineScope, pr
         val c = b.chapterAt(pos)
         if (c == chapter || loaded == null) return
         chapter = c
+        describe(book ?: b, c)
+    }
+
+    /** Tells the lock screen and headsets what is playing. */
+    private fun describe(b: Book, c: Int) {
         val i = exo.currentMediaItemIndex
         if (i < exo.mediaItemCount) exo.replaceMediaItem(i, exo.getMediaItemAt(i).buildUpon().setMediaMetadata(metadata(b, c)).build())
     }

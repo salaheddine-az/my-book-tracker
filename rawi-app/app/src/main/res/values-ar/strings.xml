@@ -78,7 +78,7 @@
     <string name="own_sound">تذكّرها لهذا الكتاب</string>
     <string name="own_sound_d">يحتفظ كل كتاب بسرعته</string>
     <string name="done">تم</string>
-    <string name="edit_details">تعديل العنوان والغلاف</string>
+    <string name="edit_details">تعديل العنوان والمؤلف</string>
     <string name="mark_finished">وضع علامة «منتهٍ»</string>
     <string name="mark_unfinished">إزالة علامة «منتهٍ»</string>
     <string name="start_over">البدء من الأول</string>
@@ -108,4 +108,19 @@
         <item quantity="many">دقيقة</item>
         <item quantity="other">دقيقة</item>
     </plurals>
+    <string name="view">طريقة العرض</string>
+    <string name="view_large">كبير</string>
+    <string name="view_medium">متوسط</string>
+    <string name="view_small">صغير</string>
+    <string name="view_list">قائمة</string>
+    <string name="from_phone">من الهاتف</string>
+    <string name="search_web">البحث في الويب</string>
+    <string name="original_cover">الأصلي</string>
+    <string name="covers_none">لم نجد أغلفة. جرّب كلمات أقل أو ابحث في الويب.</string>
+    <string name="covers_offline">تعذّر البحث. تحقّق من اتصالك بالإنترنت ثم حاول مجددًا.</string>
+    <string name="cover_failed">تعذّر فتح هذه الصورة. جرّب صورة أخرى.</string>
+    <string name="hold_picture">اضغط مطوّلًا على صورة لاستخدامها</string>
+    <string name="hold_picture_d">انقر عليها أولًا لتكبيرها</string>
+    <string name="use_cover">استخدامها غلافًا</string>
+    <string name="cover_changed">تغيّر الغلاف</string>
 </resources>

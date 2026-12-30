@@ -78,7 +78,7 @@
     <string name="own_sound">Remember for this book</string>
     <string name="own_sound_d">Every book keeps its own speed</string>
     <string name="done">Done</string>
-    <string name="edit_details">Edit title and cover</string>
+    <string name="edit_details">Edit title and author</string>
     <string name="mark_finished">Mark as finished</string>
     <string name="mark_unfinished">Mark as not finished</string>
     <string name="start_over">Start from the beginning</string>
@@ -104,4 +104,19 @@
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>
     </plurals>
+    <string name="view">View</string>
+    <string name="view_large">Large</string>
+    <string name="view_medium">Medium</string>
+    <string name="view_small">Small</string>
+    <string name="view_list">List</string>
+    <string name="from_phone">From phone</string>
+    <string name="search_web">Search the web</string>
+    <string name="original_cover">Original</string>
+    <string name="covers_none">No covers found. Try fewer words, or search the web.</string>
+    <string name="covers_offline">Couldn’t search. Check your internet connection and try again.</string>
+    <string name="cover_failed">That picture couldn’t be opened. Try another.</string>
+    <string name="hold_picture">Hold a picture to use it</string>
+    <string name="hold_picture_d">Tap it first to see it larger</string>
+    <string name="use_cover">Use as cover</string>
+    <string name="cover_changed">Cover changed</string>
 </resources>

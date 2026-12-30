@@ -43,6 +43,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -71,11 +73,15 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.family.rawi.R
 import com.family.rawi.data.Book
+import com.family.rawi.data.LibraryView
 import com.family.rawi.data.Names
 import com.family.rawi.data.ScanState
 import com.family.rawi.data.Shelf
@@ -86,11 +92,15 @@ class LibraryActions(
     val openPlayer: () -> Unit = {},
     val toggle: () -> Unit = {},
     val menu: (Book) -> Unit = {},
+    val views: () -> Unit = {},
     val settings: () -> Unit = {},
     val addFolder: () -> Unit = {},
 )
 
 private val GUTTER = 13.dp
+
+/** The narrowest a book may be, which decides how many fit side by side. */
+private val LibraryView.width get() = when (this) { LibraryView.Large -> 146.dp; LibraryView.Medium -> 100.dp; LibraryView.Small -> 76.dp; LibraryView.List -> 320.dp }
 
 /** Lets a row reach the screen's edges from inside the grid's side padding. */
 private fun Modifier.bleed(by: androidx.compose.ui.unit.Dp) = layout { m, c ->
@@ -107,7 +117,7 @@ fun arrange(books: List<Book>): List<Book> = books.sortedWith(
 )
 
 @Composable
-fun LibraryScreen(books: List<Book>, current: Book?, now: Now, speedOf: (Book) -> Float, scan: ScanState, hasFolder: Boolean, act: LibraryActions) {
+fun LibraryScreen(books: List<Book>, current: Book?, now: Now, speedOf: (Book) -> Float, scan: ScanState, hasFolder: Boolean, act: LibraryActions, view: LibraryView = LibraryView.Medium) {
     if (books.isEmpty()) return Welcome(scan, hasFolder, act)
     var shelf by rememberSaveable { mutableStateOf<Shelf?>(null) }
     var query by rememberSaveable { mutableStateOf<String?>(null) }
@@ -126,7 +136,7 @@ fun LibraryScreen(books: List<Book>, current: Book?, now: Now, speedOf: (Book) -
     Box(Modifier.fillMaxSize().background(Night)) {
         val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         LazyVerticalGrid(
-            GridCells.Adaptive(100.dp), Modifier.fillMaxSize(), grid,
+            GridCells.Adaptive(view.width), Modifier.fillMaxSize(), grid,
             PaddingValues(start = GUTTER, end = GUTTER, bottom = bottom + 96.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "head") {
@@ -143,7 +153,8 @@ fun LibraryScreen(books: List<Book>, current: Book?, now: Now, speedOf: (Book) -
                 )
             }
             items(shown, key = { it.id }) { b ->
-                BookTile(b, speedOf(b), Modifier.animateItem().padding(horizontal = 7.dp).padding(bottom = 18.dp), { act.play(b) }) { act.menu(b) }
+                if (view == LibraryView.List) BookRow(b, speedOf(b), Modifier.animateItem(), { act.play(b) }) { act.menu(b) }
+                else BookTile(b, speedOf(b), view, Modifier.animateItem().padding(horizontal = if (view == LibraryView.Small) 4.dp else 7.dp).padding(bottom = if (view == LibraryView.Small) 8.dp else 18.dp), { act.play(b) }) { act.menu(b) }
             }
         }
         AnimatedVisibility(heroGone && current != null, Modifier.align(Alignment.BottomCenter), slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut()) {
@@ -163,12 +174,13 @@ private fun Hero(b: Book?, now: Now, speed: Float, tone: Tone, act: LibraryActio
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.library), Modifier.weight(1f), style = Type.screen)
                 IconTap(Icons.Search, stringResource(R.string.search), search)
+                IconTap(Icons.Views, stringResource(R.string.view), act.views)
                 IconTap(Icons.Settings, stringResource(R.string.settings), act.settings)
             }
             if (b != null) {
                 val done = b.progress.finished && !now.playing
                 Row(Modifier.widthIn(max = 560.dp).fillMaxWidth(), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
-                    Tap(act.openPlayer, Modifier.size(158.dp).shadow(16.dp, RoundedCornerShape(20.dp)), RoundedCornerShape(20.dp), label = b.title) {
+                    Tap(act.openPlayer, Modifier.size(158.dp * if (b.cover.aspect < .88f) b.cover.aspect.coerceAtLeast(.6f) else 1f, 158.dp).shadow(16.dp, RoundedCornerShape(20.dp)), RoundedCornerShape(20.dp), label = b.title) {
                         CoverImage(b.cover, null, Modifier.fillMaxSize())
                     }
                     Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
@@ -201,10 +213,11 @@ private fun SearchHead(query: String, onChange: (String) -> Unit, close: () -> U
 }
 
 @Composable
-fun Field(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier, color: Color, hintColor: Color, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, lines: Int = 1) {
+fun Field(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier, color: Color, hintColor: Color, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, lines: Int = 1, onSearch: (() -> Unit)? = null) {
     val ink = LocalContentColor.current
     BasicTextField(
         value, onChange, modifier, textStyle = Type.body.copy(color = ink), singleLine = lines == 1, maxLines = lines, cursorBrush = SolidColor(ink),
+        keyboardOptions = if (onSearch != null) KeyboardOptions(imeAction = ImeAction.Search) else KeyboardOptions.Default, keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
         decorationBox = { inner ->
             Row(Modifier.heightIn(min = 52.dp).background(color, RoundedCornerShape(26.dp)).padding(horizontal = 18.dp, vertical = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 if (icon != null) Icon(icon, null, Modifier.size(20.dp), hintColor)
@@ -227,29 +240,55 @@ private fun Shelves(selected: Shelf?, pick: (Shelf?) -> Unit) {
     }
 }
 
+/** Tap to listen, hold for more. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookTile(b: Book, speed: Float, modifier: Modifier, onClick: () -> Unit, onHold: () -> Unit) {
+private fun Modifier.book(onClick: () -> Unit, onHold: () -> Unit): Modifier {
     val haptic = LocalHapticFeedback.current
-    Column(
-        modifier.clip(RoundedCornerShape(14.dp, 14.dp, 4.dp, 4.dp)).combinedClickable(onLongClickLabel = stringResource(R.string.more), onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onHold() }, onClick = onClick),
-        Arrangement.spacedBy(8.dp),
-    ) {
-        Box {
-            CoverImage(b.cover, null, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(NightRaised))
-            if (b.shelf == Shelf.Finished) Box(Modifier.align(Alignment.BottomEnd).padding(6.dp).size(24.dp).background(Color.White, CircleShape), Alignment.Center) { Icon(Icons.Check, null, Modifier.size(16.dp), Night) }
+    return combinedClickable(onLongClickLabel = stringResource(R.string.more), onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onHold() }, onClick = onClick)
+}
+
+@Composable
+private fun timeOf(b: Book, speed: Float) = when (b.shelf) {
+    Shelf.Finished -> stringResource(R.string.book_finished)
+    Shelf.Started -> stringResource(R.string.time_left, span(((b.durationMs - b.positionMs) / speed).toLong()))
+    Shelf.New -> span(b.durationMs)
+}
+
+@Composable
+private fun Cover(b: Book, corner: androidx.compose.ui.unit.Dp, modifier: Modifier) = Box(modifier) {
+    CoverImage(b.cover, null, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(corner)).background(NightRaised))
+    if (b.shelf == Shelf.Finished) Box(Modifier.align(Alignment.BottomEnd).padding(corner * .4f).size(22.dp).background(Color.White, CircleShape), Alignment.Center) { Icon(Icons.Check, null, Modifier.size(15.dp), Night) }
+}
+
+@Composable
+private fun Place(b: Book, modifier: Modifier = Modifier) = Bar(b.positionMs / b.durationMs.toFloat(), Coral, Color(0xFF2C2E36), modifier)
+
+@Composable
+private fun BookTile(b: Book, speed: Float, view: LibraryView, modifier: Modifier, onClick: () -> Unit, onHold: () -> Unit) {
+    val small = view == LibraryView.Small
+    val large = view == LibraryView.Large
+    val corner = if (large) 20.dp else if (small) 12.dp else 14.dp
+    Column(modifier.clip(RoundedCornerShape(corner, corner, if (small) 0.dp else 4.dp, if (small) 0.dp else 4.dp)).book(onClick, onHold).semantics { if (small) contentDescription = b.title }, Arrangement.spacedBy(if (small) 5.dp else 8.dp)) {
+        Cover(b, corner, Modifier)
+        if (b.shelf == Shelf.Started) Place(b)
+        // Small shows covers alone, so more of them fit.
+        if (!small) Column {
+            Text(b.title, style = if (large) Type.strong else Type.label, maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis)
+            Text(timeOf(b, speed), style = Type.small, color = NightMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (b.shelf == Shelf.Started) Bar(b.positionMs / b.durationMs.toFloat(), Coral, Color(0xFF2C2E36))
-        Column {
-            Text(b.title, style = Type.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                when (b.shelf) {
-                    Shelf.Finished -> stringResource(R.string.book_finished)
-                    Shelf.Started -> stringResource(R.string.time_left, span(((b.durationMs - b.positionMs) / speed).toLong()))
-                    Shelf.New -> span(b.durationMs)
-                },
-                style = Type.small, color = NightMuted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+    }
+}
+
+@Composable
+private fun BookRow(b: Book, speed: Float, modifier: Modifier, onClick: () -> Unit, onHold: () -> Unit) {
+    Row(modifier.clip(RoundedCornerShape(20.dp)).book(onClick, onHold).padding(horizontal = 7.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Cover(b, 14.dp, Modifier.size(72.dp))
+        Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+            Text(b.title, style = Type.strong, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Each part keeps its own direction, so an Arabic author can sit beside an English time.
+            Text(listOf(b.author, timeOf(b, speed)).filter { it.isNotEmpty() }.joinToString(" · ") { "\u2068$it\u2069" }, style = Type.small, color = NightMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (b.shelf == Shelf.Started) Place(b, Modifier.padding(top = 5.dp))
         }
     }
 }

@@ -8,7 +8,9 @@ An Android audiobook player for books already on your phone. Each book colours i
 - Sleep timer that fades out, or stops at the end of the chapter. Shake to restart it.
 - Bookmarks with notes, and one saved wherever the sleep timer was started.
 - Lock screen, headset and car controls skip seconds, not files.
-- English and Arabic. No account, no ads, no internet access.
+- The library as large, medium or small covers, or as a list.
+- Change any cover: results for the book from Apple Books and Open Library, a web picture search where holding a picture picks it, or a photo from the phone.
+- English and Arabic. No account, no ads. Rawi goes online only when Change cover is opened, to look for that book's cover.
 
 ## Install
 
@@ -29,4 +31,4 @@ The signing key is not in this repository. Updates must be signed with the same 
 
 - `data/` finds books, reads chapters and colours, and keeps progress. A rescan never deletes progress.
 - `playback/Engine.kt` plays a book as one long timeline; everything that starts or stops sound goes through it.
-- `ui/` is the screens. The sheets are all in `Sheets.kt`.
+- `ui/` is the screens. The sheets are in `Sheets.kt`, and changing a cover is in `CoverPicker.kt`.
